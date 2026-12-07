@@ -22,6 +22,10 @@ function baseUrl() {
 
 function trustedOrigins(): string[] {
   const origins = new Set<string>([baseUrl()]);
+  if (process.env.NODE_ENV !== "production") {
+    origins.add("http://localhost:*");
+    origins.add("http://127.0.0.1:*");
+  }
   if (process.env.VERCEL || process.env.VERCEL_URL) {
     origins.add("https://*.vercel.app");
   }

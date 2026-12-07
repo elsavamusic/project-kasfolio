@@ -14,7 +14,12 @@ declare global {
 
 export function getAuth(): Promise<Auth> {
   if (!globalThis.__kasfolioAuth) {
-    globalThis.__kasfolioAuth = getDb().then((db) => createAuth(db, { plugins: [nextCookies()] }));
+    globalThis.__kasfolioAuth = getDb()
+      .then((db) => createAuth(db, { plugins: [nextCookies()] }))
+      .catch((err) => {
+        globalThis.__kasfolioAuth = undefined;
+        throw err;
+      });
   }
   return globalThis.__kasfolioAuth;
 }

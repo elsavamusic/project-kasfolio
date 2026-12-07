@@ -6,6 +6,7 @@
  *   berjalan di dalam Node dan menyimpan data di folder `.data/pglite`.
  *   Jadi kamu bisa mencoba aplikasi tanpa membuat akun Neon dulu.
  */
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -53,6 +54,7 @@ async function connect(): Promise<DB> {
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
   const dataDir = process.env.PGLITE_DIR ?? path.join(process.cwd(), ".data", "pglite");
+  mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   const db = drizzle(client, { schema });
   // Database lokal otomatis dibuat/di-update setiap aplikasi jalan.
