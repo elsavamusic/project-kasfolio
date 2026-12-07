@@ -6,18 +6,18 @@ export function cx(...c: Array<string | false | null | undefined>) {
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-line bg-card p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]", className)}>{children}</div>;
 }
 
 export function PageHeader({ title, back, action }: { title: string; back?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
+    <div className="mb-5 flex items-center gap-3">
       {back && (
-        <Link href={back} className="-ml-1 rounded-lg px-2 py-1 text-xl text-muted hover:bg-line" aria-label="Kembali">
+        <Link href={back} className="-ml-1 inline-flex size-9 items-center justify-center rounded-full border border-line bg-card text-lg text-text transition hover:bg-surface" aria-label="Kembali">
           ←
         </Link>
       )}
-      <h1 className="flex-1 text-xl font-bold">{title}</h1>
+      <h1 className="flex-1 text-2xl font-extrabold tracking-tight text-text">{title}</h1>
       {action}
     </div>
   );
@@ -31,19 +31,19 @@ export function Money({ value, sign, className }: { value: number; sign?: boolea
 export function TxAmount({ type, signed }: { type: string; signed: number }) {
   const neutral = type === "transfer_in" || type === "transfer_out" || type === "adjustment" || type === "opening";
   const color = neutral ? "text-muted" : signed >= 0 ? "text-income" : "text-expense";
-  return <Money value={signed} sign className={cx("font-semibold", color)} />;
+  return <Money value={signed} sign className={cx("font-bold", color)} />;
 }
 
 export const inputClass =
-  "w-full rounded-xl border border-line bg-card px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-text outline-none transition placeholder:text-muted/70 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12";
 
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-text/90">{label}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-      {error && <span className="mt-1 block text-sm text-expense">{error}</span>}
+      {hint && !error && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}
+      {error && <span className="mt-1.5 block text-sm font-medium text-expense">{error}</span>}
     </label>
   );
 }
@@ -52,15 +52,15 @@ export function Button({
   children, variant = "primary", className, ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
   const styles = {
-    primary: "bg-primary text-white hover:opacity-90",
-    secondary: "border border-line bg-card hover:bg-line/50",
-    danger: "bg-expense text-white hover:opacity-90",
-    ghost: "text-primary hover:bg-line/50",
+    primary: "bg-primary text-white shadow-[0_2px_8px_rgba(10,104,244,0.22)] hover:bg-primary-dark",
+    secondary: "border border-line bg-surface text-text hover:bg-line/50",
+    danger: "bg-expense text-white shadow-[0_2px_8px_rgba(225,29,72,0.2)] hover:opacity-90",
+    ghost: "text-primary hover:bg-primary-soft",
   }[variant];
   return (
     <button
       {...props}
-      className={cx("rounded-xl px-4 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50", styles, className)}
+      className={cx("rounded-xl px-4 py-3 text-sm font-bold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50", styles, className)}
     >
       {children}
     </button>
@@ -69,20 +69,20 @@ export function Button({
 
 export function Alert({ children, tone = "error" }: { children: React.ReactNode; tone?: "error" | "info" | "success" | "warn" }) {
   const styles = {
-    error: "border-expense/40 bg-expense/10 text-expense",
-    info: "border-primary/30 bg-primary/10",
-    success: "border-income/40 bg-income/10 text-income",
-    warn: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    error: "border-expense/25 bg-[#FEF2F2] text-expense",
+    info: "border-primary/25 bg-primary-soft text-primary",
+    success: "border-income/25 bg-[#ECFDF5] text-income",
+    warn: "border-amber-300 bg-[#FFFBEB] text-amber-800",
   }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-xl border px-3 py-2 text-sm", styles)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-xl border px-3.5 py-2.5 text-sm font-medium", styles)}>
       {children}
     </div>
   );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">{children}</div>;
+  return <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-6 text-center text-sm text-muted">{children}</div>;
 }
 
 export function Dot({ color }: { color: string | null }) {

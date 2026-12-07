@@ -62,21 +62,21 @@ export function CashflowTrendChart({
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-semibold">Tren Arus Kas 6 Bulan</h2>
-          <p className="text-xs text-muted">Ketuk atau arahkan kursor ke bulan untuk detail; klik label bulan untuk pindah periode.</p>
+          <h2 className="text-base font-bold text-text">Tren Arus Kas 6 Bulan</h2>
+          <p className="mt-0.5 text-[13px] text-muted">Ketuk bulan untuk detail, klik nama bulan untuk pindah periode.</p>
         </div>
-        <div className="inline-flex rounded-xl border border-line bg-bg p-0.5 text-xs font-medium">
+        <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setMode("inout")}
-            className={cx("rounded-lg px-2.5 py-1 transition", mode === "inout" ? "bg-card text-text shadow-xs" : "text-muted")}
+            className={cx("rounded-lg px-3 py-1.5 transition", mode === "inout" ? "bg-card text-text shadow-xs" : "text-muted")}
           >
             Masuk vs Keluar
           </button>
           <button
             type="button"
             onClick={() => setMode("net")}
-            className={cx("rounded-lg px-2.5 py-1 transition", mode === "net" ? "bg-card text-text shadow-xs" : "text-muted")}
+            className={cx("rounded-lg px-3 py-1.5 transition", mode === "net" ? "bg-card text-text shadow-xs" : "text-muted")}
           >
             Arus Bersih
           </button>
@@ -84,22 +84,22 @@ export function CashflowTrendChart({
       </div>
 
       {focused && (
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-bg/60 p-3 text-xs">
+        <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface p-3.5 text-[13px]">
           <div>
-            <div className="text-muted">Pemasukan ({focused.label})</div>
-            <div className="mt-0.5 font-bold text-income" data-amount>
+            <div className="text-xs font-medium text-muted">Pemasukan ({focused.label})</div>
+            <div className="mt-1 text-sm font-bold text-income" data-amount>
               <Money value={focused.income} />
             </div>
           </div>
           <div>
-            <div className="text-muted">Pengeluaran ({focused.label})</div>
-            <div className="mt-0.5 font-bold text-expense" data-amount>
+            <div className="text-xs font-medium text-muted">Pengeluaran ({focused.label})</div>
+            <div className="mt-1 text-sm font-bold text-expense" data-amount>
               <Money value={focused.expense} />
             </div>
           </div>
           <div>
-            <div className="text-muted">Bersih</div>
-            <div className={cx("mt-0.5 font-bold", focused.net >= 0 ? "text-income" : "text-expense")} data-amount>
+            <div className="text-xs font-medium text-muted">Arus Bersih</div>
+            <div className={cx("mt-1 text-sm font-bold", focused.net >= 0 ? "text-income" : "text-expense")} data-amount>
               <Money value={focused.net} sign />
             </div>
           </div>
@@ -152,8 +152,8 @@ export function CashflowTrendChart({
               <Link
                 href={monthHref(workspaceId, d.key)}
                 className={cx(
-                  "text-[11px] font-medium hover:underline",
-                  isCurrent ? "font-bold text-primary" : "text-muted",
+                  "text-xs font-semibold hover:underline",
+                  isCurrent ? "text-primary" : "text-muted",
                 )}
               >
                 {d.label}
@@ -251,8 +251,8 @@ export function InteractiveCategoryChart({
             ))}
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-            <span className="max-w-[78px] truncate text-[10px] font-medium text-muted">{active?.name}</span>
-            <span className="text-sm font-bold">
+            <span className="max-w-[82px] truncate text-[11px] font-semibold text-muted">{active?.name}</span>
+            <span className="text-base font-extrabold text-text">
               {active ? `${Math.round((active.total / grandTotal) * 100)}%` : "0%"}
             </span>
           </div>
@@ -351,18 +351,18 @@ export function RecentTransactionsPanel({
             const at = new Date(t.occurredAt);
             return (
               <li key={t.id}>
-                <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-line/40">
+                <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-surface">
                   <Dot color={t.transferId ? "#64748B" : t.categoryColor} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">
+                    <div className="truncate text-[15px] font-semibold text-text">
                       {t.description || t.categoryName || TX_TYPE_LABEL[t.type]}
                     </div>
-                    <div className="truncate text-xs text-muted">
+                    <div className="mt-0.5 truncate text-[13px] text-muted">
                       {t.transferId ? "Transfer" : t.categoryName || TX_TYPE_LABEL[t.type]} · {t.walletName} ·{" "}
                       {formatDateId(at, tz, false)} {toLocalTimeString(at, tz)}
                     </div>
                   </div>
-                  <div className="shrink-0 text-right" data-amount>
+                  <div className="shrink-0 text-right text-[15px]" data-amount>
                     <TxAmount type={t.type} signed={t.signed} />
                   </div>
                 </Link>

@@ -22,21 +22,23 @@ export function TxList({ items, tz, groupByDate = true }: { items: TxListItem[];
                 <Money value={dayTotal} sign />
               </div>
             )}
-            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/transaksi/${r.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-line/40">
+                  <Link href={`/transaksi/${r.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-surface">
                     {r.transferId ? <span className="w-2.5 text-center text-xs text-muted">⇄</span> : <Dot color={r.categoryColor} />}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{r.description || r.categoryName || TX_TYPE_LABEL[r.type]}</div>
-                      <div className="truncate text-xs text-muted">
+                      <div className="truncate text-[15px] font-semibold text-text">{r.description || r.categoryName || TX_TYPE_LABEL[r.type]}</div>
+                      <div className="mt-0.5 truncate text-[13px] text-muted">
                         {r.transferId ? TX_TYPE_LABEL[r.type] : r.categoryName ?? TX_TYPE_LABEL[r.type]} · {r.walletName}
                         {!groupByDate && ` · ${formatDateId(r.occurredAt, tz)}`}
                         {groupByDate && ` · ${toLocalTimeString(r.occurredAt, tz)}`}
                         {r.status === "pending" && " · terjadwal"}
                       </div>
                     </div>
-                    <TxAmount type={r.type} signed={r.signed} />
+                    <div className="shrink-0 text-[15px]">
+                      <TxAmount type={r.type} signed={r.signed} />
+                    </div>
                   </Link>
                 </li>
               ))}

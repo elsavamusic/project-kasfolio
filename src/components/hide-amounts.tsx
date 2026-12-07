@@ -30,7 +30,11 @@ export function HideAmounts({ children }: { children: React.ReactNode }) {
 export function HideToggle() {
   const { hidden, toggle } = useContext(Ctx);
   return (
-    <button onClick={toggle} className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-line" aria-label={hidden ? "Tampilkan angka" : "Sembunyikan angka"}>
+    <button
+      onClick={toggle}
+      className="rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-muted transition hover:border-primary/30 hover:text-text"
+      aria-label={hidden ? "Tampilkan angka" : "Sembunyikan angka"}
+    >
       {hidden ? "👁 Tampilkan" : "🙈 Sembunyikan"}
     </button>
   );
