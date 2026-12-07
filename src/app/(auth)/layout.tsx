@@ -13,6 +13,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div className="text-sm text-muted">Semua kas, satu tempat</div>
       </div>
       {children}
+      <footer className="mt-10 border-t border-line pt-4 text-center text-xs text-muted">
+        <div className="font-medium text-text/80">Kasfolio</div>
+        <div className="mt-0.5">Developed by Yudha Maulana Wibisono</div>
+      </footer>
     </main>
   );
 }

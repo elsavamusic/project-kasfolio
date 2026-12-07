@@ -9,8 +9,9 @@ import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DB } from "@/db/client";
 import { categories, transactions, transfers, wallets } from "@/db/schema";
-import { currentMonth, monthRange } from "@/lib/dates";
+import { currentMonth, monthName, monthRange } from "@/lib/dates";
 import { listMemberships } from "./access";
+import { outstandingTotals } from "./debts";
 import { listTransactions } from "./transactions";
 import { getUserTimezone, listWallets } from "./wallets";
 
@@ -111,13 +112,52 @@ export async function getDashboard(db: DB, userId: string, opts: { year?: number
   const walletList = await listWallets(db, userId, selected ? { workspaceId: selected.workspaceId } : {});
   // Total saldo = Σ saldo wallet aktif yang "masuk total" (AC-70).
   const totalBalance = walletList.filter((w) => w.includeInTotal).reduce((s, w) => s + w.balance, 0);
-  const totals = await periodTotals(db, wsIds, start, end);
-  const top = await topExpenseCategories(db, wsIds, start, end);
-  const recent = (await listTransactions(db, userId, { limit: 5, workspaceId: selected?.workspaceId })).items;
-  const cross = selected ? await crossWorkspaceTransfers(db, selected.workspaceId, start, end) : { transferIn: 0, transferOut: 0 };
+  const [totals, top, recentRes, cross, debts] = await Promise.all([
+    periodTotals(db, wsIds, start, end),
+    topExpenseCategories(db, wsIds, start, end),
+    listTransactions(db, userId, { limit: 12, workspaceId: selected?.workspaceId }),
+    selected ? crossWorkspaceTransfers(db, selected.workspaceId, start, end) : Promise.resolve({ transferIn: 0, transferOut: 0 }),
+    outstandingTotals(db, userId, selected?.workspaceId),
+  ]);
+
+  // Tren 6 bulan berakhir pada periode terpilih untuk grafik interaktif dashboard.
+  const trendPeriods: Array<{ year: number; month: number; key: string; label: string }> = [];
+  for (let i = 5; i >= 0; i--) {
+    const d0 = new Date(Date.UTC(year, month - 1 - i, 1));
+    const py = d0.getUTCFullYear();
+    const pm = d0.getUTCMonth() + 1;
+    trendPeriods.push({
+      year: py,
+      month: pm,
+      key: `${py}-${String(pm).padStart(2, "0")}`,
+      label: monthName(pm).slice(0, 3),
+    });
+  }
+  const monthlyTrend = await Promise.all(
+    trendPeriods.map(async (p) => {
+      const r = monthRange(p.year, p.month, tz);
+      const t = await periodTotals(db, wsIds, r.start, r.end);
+      return { ...p, ...t };
+    }),
+  );
+  const prevTotals = monthlyTrend[monthlyTrend.length - 2] ?? { income: 0, expense: 0, net: 0 };
+
   return {
-    tz, year, month, totalBalance, wallets: walletList, ...totals, topCategories: top, recent,
-    workspaces: memberships, selectedWorkspace: selected, ...cross,
+    tz,
+    year,
+    month,
+    totalBalance,
+    wallets: walletList,
+    ...totals,
+    prevIncome: prevTotals.income,
+    prevExpense: prevTotals.expense,
+    monthlyTrend,
+    debts,
+    topCategories: top,
+    recent: recentRes.items,
+    workspaces: memberships,
+    selectedWorkspace: selected,
+    ...cross,
   };
 }
 

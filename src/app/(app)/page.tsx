@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { Alert, Card, Empty, Money, WALLET_TYPE_LABEL } from "@/components/ui";
-import { TxList } from "@/components/tx-list";
+import { Alert, Card, Money, WALLET_TYPE_LABEL, cx } from "@/components/ui";
 import { HideAmounts, HideToggle } from "@/components/hide-amounts";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
+import {
+  CashflowTrendChart,
+  InteractiveCategoryChart,
+  RecentTransactionsPanel,
+} from "@/components/dashboard-interactive";
 import { currentMonth, monthName } from "@/lib/dates";
 import { requireUser } from "@/server/auth";
 import { getDashboard } from "@/server/dashboard";
@@ -15,6 +19,14 @@ function monthHref(ws: string | undefined, bulan?: string) {
   if (bulan) p.set("bulan", bulan);
   const s = p.toString();
   return s ? `/?${s}` : "/";
+}
+
+function deltaBadge(curr: number, prev: number) {
+  if (prev <= 0 && curr <= 0) return null;
+  if (prev <= 0) return "Baru bulan ini";
+  const pct = Math.round(((curr - prev) / prev) * 100);
+  if (pct === 0) return "Sama dgn bln lalu";
+  return `${pct > 0 ? "+" : ""}${pct}% vs bln lalu`;
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ ws?: string; bulan?: string }> }) {
@@ -31,38 +43,84 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   });
   const sel = d.selectedWorkspace;
   const qs = sel ? `?ws=${sel.workspaceId}` : "";
+  const activeKey = `${d.year}-${String(d.month).padStart(2, "0")}`;
   const prev = d.month === 1 ? `${d.year - 1}-12` : `${d.year}-${String(d.month - 1).padStart(2, "0")}`;
   const next = d.month === 12 ? `${d.year + 1}-01` : `${d.year}-${String(d.month + 1).padStart(2, "0")}`;
   const nowMonth = currentMonth(d.tz);
   const isCurrentMonth = d.year === nowMonth.year && d.month === nowMonth.month;
   const negative = d.wallets.filter((w) => w.negativeWarning);
-  const maxCat = Math.max(1, ...d.topCategories.map((c) => c.total));
+  const positiveWalletSum = Math.max(1, d.wallets.reduce((s, w) => s + Math.max(0, w.balance), 0));
+  const savingRate = d.income > 0 ? Math.round(((d.income - d.expense) / d.income) * 100) : null;
+  const incDelta = deltaBadge(d.income, d.prevIncome);
+  const expDelta = deltaBadge(d.expense, d.prevExpense);
 
   return (
     <HideAmounts>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Hai, {user.name.split(" ")[0]} 👋</h1>
-        <HideToggle />
+      {/* Superadmin Command Header */}
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Control Center · {monthName(d.month)} {d.year}
+          </div>
+          <h1 className="mt-0.5 text-2xl font-bold">Hai, {user.name.split(" ")[0]} 👋</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <HideToggle />
+          <Link
+            href="/transaksi/baru"
+            className="rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:opacity-90"
+          >
+            + Catat transaksi
+          </Link>
+        </div>
       </div>
 
-      <WorkspaceTabs basePath="/" workspaces={d.workspaces} selectedId={sel?.workspaceId} />
+      {/* Quick Action Bar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <WorkspaceTabs basePath="/" workspaces={d.workspaces} selectedId={sel?.workspaceId} />
+        <div className="flex items-center gap-1 rounded-xl border border-line bg-card px-1.5 py-1 text-sm">
+          <Link href={monthHref(sel?.workspaceId, prev)} className="rounded-lg px-2 py-0.5 text-primary hover:bg-line" aria-label="Bulan sebelumnya">
+            ←
+          </Link>
+          <span className="px-1.5 text-xs font-semibold">
+            {monthName(d.month)} {d.year}
+          </span>
+          <Link href={monthHref(sel?.workspaceId, next)} className="rounded-lg px-2 py-0.5 text-primary hover:bg-line" aria-label="Bulan berikutnya">
+            →
+          </Link>
+          {!isCurrentMonth && (
+            <Link href={monthHref(sel?.workspaceId)} className="ml-1 rounded-lg bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              Bulan ini
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Quick Shortcuts Strip */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Link href="/transaksi/baru" className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+          <span className="text-income">＋</span> Pemasukan / Keluar
+        </Link>
+        <Link href="/wallet/baru" className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+          <span>▣</span> Tambah Wallet
+        </Link>
+        <Link href={`/hutang${qs}`} className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+          <span>⇄</span> Hutang &amp; Piutang
+        </Link>
+        <a href={`/api/export/transaksi${qs}`} className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
+          <span>↓</span> Backup CSV
+        </a>
+      </div>
 
       {d.wallets.length === 0 && (
         <Card className="mb-4">
-          <p className="mb-3 font-semibold">Mulai dengan menambah wallet pertama</p>
+          <p className="mb-2 font-semibold">Mulai dengan menambah wallet pertama</p>
           <p className="mb-3 text-sm text-muted">Wallet adalah tempat uang kamu berada, misalnya BCA, Cash, atau GoPay.</p>
           <Link href="/wallet/baru" className="inline-block rounded-xl bg-primary px-4 py-2 font-semibold text-white">
             + Tambah wallet
           </Link>
         </Card>
       )}
-
-      <Card className="mb-4 bg-primary text-white">
-        <div className="text-sm opacity-80">Total saldo{sel ? ` · ${sel.name}` : d.workspaces.length > 1 ? " · semua buku" : ""}</div>
-        <div className="mt-1 text-3xl font-bold" data-amount>
-          <Money value={d.totalBalance} />
-        </div>
-      </Card>
 
       {negative.length > 0 && (
         <div className="mb-4">
@@ -72,111 +130,161 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
-      <div className="mb-2 flex items-center justify-between text-sm">
-        <div className="flex items-center gap-1">
-          <Link href={monthHref(sel?.workspaceId, prev)} className="rounded-lg px-2 py-1 text-primary hover:bg-line" aria-label="Bulan sebelumnya">
-            ←
-          </Link>
-          <span className="font-medium text-muted">
-            {monthName(d.month)} {d.year}
-          </span>
-          <Link href={monthHref(sel?.workspaceId, next)} className="rounded-lg px-2 py-1 text-primary hover:bg-line" aria-label="Bulan berikutnya">
-            →
-          </Link>
-        </div>
-        {!isCurrentMonth && (
-          <Link href={monthHref(sel?.workspaceId)} className="text-xs text-primary underline">
-            Bulan ini
-          </Link>
-        )}
-      </div>
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        <Card>
-          <div className="text-xs text-muted">Pemasukan</div>
-          <div className="mt-1 font-bold text-income" data-amount>
-            <Money value={d.income} />
+      {/* 4 Interactive KPI Cards */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="bg-gradient-to-br from-primary to-blue-700 text-white sm:col-span-2 lg:col-span-1">
+          <div className="text-xs font-medium opacity-85">
+            Total saldo{sel ? ` · ${sel.name}` : d.workspaces.length > 1 ? " · semua buku" : ""}
           </div>
-        </Card>
-        <Card>
-          <div className="text-xs text-muted">Pengeluaran</div>
-          <div className="mt-1 font-bold text-expense" data-amount>
-            <Money value={d.expense} />
+          <div className="mt-1.5 text-2xl font-bold" data-amount>
+            <Money value={d.totalBalance} />
           </div>
+          <div className="mt-2 text-xs opacity-80">{d.wallets.length} wallet aktif</div>
         </Card>
-        {sel && (d.transferIn > 0 || d.transferOut > 0) && (
-          <Card className="col-span-2 space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted">Transfer masuk dari buku lain</span><span data-amount><Money value={d.transferIn} /></span></div>
-            <div className="flex justify-between"><span className="text-muted">Transfer keluar ke buku lain</span><span data-amount><Money value={d.transferOut} /></span></div>
-            <p className="text-xs text-muted">Bukan pemasukan/pengeluaran, hanya perpindahan uang antar buku kamu.</p>
-          </Card>
-        )}
-        <Card className="col-span-2 flex items-center justify-between">
-          <span className="text-sm text-muted">Arus kas bersih</span>
-          <span className={d.net >= 0 ? "font-bold text-income" : "font-bold text-expense"} data-amount>
-            <Money value={d.net} sign />
-          </span>
-        </Card>
-      </div>
 
-      {sel?.type === "business" && (
-        <Link href={`/usaha/${sel.workspaceId}`} className="mb-4 block rounded-2xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm font-medium text-primary">
-          Lihat laba rugi {sel.name} →
-        </Link>
-      )}
-
-      <h2 className="mb-2 font-semibold">Kategori pengeluaran terbesar</h2>
-      {d.topCategories.length === 0 ? (
-        <Empty>Belum ada pengeluaran bulan ini.</Empty>
-      ) : (
-        <Card className="mb-4 space-y-3">
-          {d.topCategories.map((c) => (
-            <div key={c.id}>
-              <div className="mb-1 flex justify-between text-sm">
-                <span>{c.name}</span>
-                <span data-amount>
-                  <Money value={c.total} />
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-line">
-                <div className="h-2 rounded-full" style={{ width: `${(c.total / maxCat) * 100}%`, background: c.color }} />
-              </div>
+        <Link href={`/transaksi?jenis=income${sel ? `&ws=${sel.workspaceId}` : ""}`} className="block">
+          <Card className="h-full transition hover:border-income/40">
+            <div className="text-xs text-muted">Pemasukan · {monthName(d.month)}</div>
+            <div className="mt-1.5 text-xl font-bold text-income" data-amount>
+              <Money value={d.income} />
             </div>
-          ))}
+            <div className="mt-2 text-xs text-muted">{incDelta ?? "Klik untuk lihat rincian →"}</div>
+          </Card>
+        </Link>
+
+        <Link href={`/transaksi?jenis=expense${sel ? `&ws=${sel.workspaceId}` : ""}`} className="block">
+          <Card className="h-full transition hover:border-expense/40">
+            <div className="text-xs text-muted">Pengeluaran · {monthName(d.month)}</div>
+            <div className="mt-1.5 text-xl font-bold text-expense" data-amount>
+              <Money value={d.expense} />
+            </div>
+            <div className="mt-2 text-xs text-muted">{expDelta ?? "Klik untuk lihat rincian →"}</div>
+          </Card>
+        </Link>
+
+        <Card className="h-full">
+          <div className="text-xs text-muted">Arus kas bersih</div>
+          <div className={cx("mt-1.5 text-xl font-bold", d.net >= 0 ? "text-income" : "text-expense")} data-amount>
+            <Money value={d.net} sign />
+          </div>
+          <div className="mt-2 text-xs text-muted">
+            {savingRate !== null ? `Rasio simpan: ${savingRate}%` : "Belum ada pemasukan bulan ini"}
+          </div>
+        </Card>
+      </div>
+
+      {/* Cross-workspace transfers & Business / Debt Callouts */}
+      {sel && (d.transferIn > 0 || d.transferOut > 0) && (
+        <Card className="mb-4 space-y-1 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted">Transfer masuk dari buku lain</span>
+            <span data-amount><Money value={d.transferIn} /></span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted">Transfer keluar ke buku lain</span>
+            <span data-amount><Money value={d.transferOut} /></span>
+          </div>
+          <p className="text-xs text-muted">Bukan pemasukan/pengeluaran, hanya perpindahan uang antar buku kamu.</p>
         </Card>
       )}
 
-      <div className="mb-2 mt-4 flex items-center justify-between">
-        <h2 className="font-semibold">Wallet</h2>
-        <Link href="/wallet" className="text-sm text-primary">Semua</Link>
-      </div>
-      {d.wallets.length > 0 && (
-        <ul className="mb-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
-          {d.wallets.map((w) => (
-            <li key={w.id}>
-              <Link href={`/wallet/${w.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-line/40">
-                <span className="size-2.5 rounded-full" style={{ background: w.color }} />
-                <div className="flex-1">
-                  <div className="text-sm font-medium">{w.name}</div>
-                  <div className="text-xs text-muted">
-                    {WALLET_TYPE_LABEL[w.walletType]}
-                    {!sel && d.workspaces.length > 1 && ` · ${w.workspaceName}`}
-                    {!w.includeInTotal && " · tidak masuk total"}
-                  </div>
+      {(sel?.type === "business" || d.debts.receivable > 0 || d.debts.payable > 0) && (
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {sel?.type === "business" && (
+            <Link
+              href={`/usaha/${sel.workspaceId}`}
+              className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition hover:bg-primary/10"
+            >
+              <span>Ringkasan Laba Rugi {sel.name}</span>
+              <span>Buka →</span>
+            </Link>
+          )}
+          {(d.debts.receivable > 0 || d.debts.payable > 0) && (
+            <Link
+              href={`/hutang${qs}`}
+              className="flex items-center justify-between rounded-2xl border border-line bg-card px-4 py-3 text-sm transition hover:border-primary/40"
+            >
+              <div>
+                <div className="font-semibold">Hutang &amp; Piutang Berjalan</div>
+                <div className="mt-0.5 text-xs text-muted" data-amount>
+                  Piutang: <Money value={d.debts.receivable} className="font-medium text-income" /> · Hutang:{" "}
+                  <Money value={d.debts.payable} className="font-medium text-expense" />
                 </div>
-                <span className={w.balance < 0 ? "text-expense" : ""} data-amount>
-                  <Money value={w.balance} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </div>
+              <span className="text-primary">→</span>
+            </Link>
+          )}
+        </div>
       )}
 
-      <div className="mb-2 mt-4 flex items-center justify-between">
-        <h2 className="font-semibold">Transaksi terakhir</h2>
-        <Link href={`/transaksi${qs}`} className="text-sm text-primary">Semua</Link>
+      {/* Interactive Analytics Row */}
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CashflowTrendChart data={d.monthlyTrend} activeKey={activeKey} workspaceId={sel?.workspaceId} />
+        <InteractiveCategoryChart items={d.topCategories} workspaceId={sel?.workspaceId} />
       </div>
-      {d.recent.length === 0 ? <Empty>Belum ada transaksi.</Empty> : <TxList items={d.recent} tz={d.tz} groupByDate={false} />}
+
+      {/* Wallets + Interactive Recent Transactions Grid */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Distribusi Wallet</h2>
+            <Link href="/wallet" className="text-sm font-medium text-primary hover:underline">
+              Kelola →
+            </Link>
+          </div>
+          {d.wallets.length === 0 ? (
+            <p className="text-sm text-muted">Belum ada wallet.</p>
+          ) : (
+            <ul className="space-y-2.5">
+              {d.wallets.map((w) => {
+                const pct = w.balance > 0 ? Math.min(100, Math.round((w.balance / positiveWalletSum) * 100)) : 0;
+                return (
+                  <li key={w.id}>
+                    <Link href={`/wallet/${w.id}`} className="block rounded-xl p-2 transition hover:bg-line/40">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ background: w.color }} />
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-medium">{w.name}</div>
+                            <div className="text-xs text-muted">
+                              {WALLET_TYPE_LABEL[w.walletType]}
+                              {!sel && d.workspaces.length > 1 && ` · ${w.workspaceName}`}
+                              {!w.includeInTotal && " · tidak masuk total"}
+                            </div>
+                          </div>
+                        </div>
+                        <span className={cx("shrink-0 text-sm font-semibold", w.balance < 0 && "text-expense")} data-amount>
+                          <Money value={w.balance} />
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 rounded-full bg-line">
+                        <div className="h-1.5 rounded-full" style={{ width: `${pct}%`, background: w.color }} />
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <RecentTransactionsPanel
+          items={d.recent.map((r) => ({
+            id: r.id,
+            type: r.type,
+            signed: r.signed,
+            occurredAt: r.occurredAt.toISOString(),
+            description: r.description,
+            walletName: r.walletName,
+            categoryName: r.categoryName,
+            categoryColor: r.categoryColor,
+            transferId: r.transferId,
+            status: r.status,
+          }))}
+          tz={d.tz}
+          allHref={`/transaksi${qs}`}
+        />
+      </div>
     </HideAmounts>
   );
 }

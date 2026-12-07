@@ -13,9 +13,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
         <div className="md:sticky md:top-6">
           <BottomNav />
+          <div className="mt-8 border-t border-line px-3 pt-3 text-[11px] leading-relaxed text-muted">
+            <div className="font-semibold text-text/80">Kasfolio</div>
+            <div>Developed by Yudha Maulana Wibisono</div>
+          </div>
         </div>
       </aside>
-      <main className="px-4 pb-28 pt-5 md:px-0 md:pb-10 md:pt-6">{children}</main>
+      <main className="px-4 pb-28 pt-5 md:px-0 md:pb-10 md:pt-6">
+        {children}
+        <footer className="mt-8 border-t border-line pt-3 text-center text-[11px] text-muted md:hidden">
+          Kasfolio · Developed by Yudha Maulana Wibisono
+        </footer>
+      </main>
       <div className="md:hidden">
         <BottomNav />
       </div>
