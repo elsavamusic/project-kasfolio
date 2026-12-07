@@ -1,7 +1,8 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
 import { Alert, Field, cx, inputClass } from "./ui";
+import { notifyPopup } from "./validation-popup";
 
 export type WalletOption = { id: string; name: string; workspaceId: string; workspaceName: string; workspaceType?: "personal" | "business" };
 
@@ -50,6 +51,11 @@ export function TxForm({
   showWorkspace?: boolean;
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
+  useEffect(() => {
+    if (state.error) {
+      notifyPopup({ tone: "error", title: "Transaksi Belum Bisa Disimpan", message: state.error });
+    }
+  }, [state]);
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [amountVal, setAmountVal] = useState<string>(initial.amount ?? "");
   const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
@@ -88,7 +94,7 @@ export function TxForm({
           ring: "focus-within:border-expense focus-within:ring-expense/15",
           text: "text-expense",
           submit:
-            "bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_4px_14px_rgba(225,29,72,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(225,29,72,0.36)] active:translate-y-0 active:scale-[0.98]",
+            "border-b-[3px] border-[#B9123B] bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_5px_16px_rgba(225,29,72,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(225,29,72,0.38)] active:translate-y-[2px] active:border-b-0",
           label: "Simpan Pengeluaran",
         }
       : mode === "income"
@@ -96,14 +102,14 @@ export function TxForm({
             ring: "focus-within:border-income focus-within:ring-income/15",
             text: "text-income",
             submit:
-              "bg-gradient-to-b from-[#10B981] to-income text-white shadow-[0_4px_14px_rgba(5,150,105,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(5,150,105,0.36)] active:translate-y-0 active:scale-[0.98]",
+              "border-b-[3px] border-[#047857] bg-gradient-to-b from-[#10B981] to-income text-white shadow-[0_5px_16px_rgba(5,150,105,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(5,150,105,0.38)] active:translate-y-[2px] active:border-b-0",
             label: "Simpan Pemasukan",
           }
         : {
             ring: "focus-within:border-primary focus-within:ring-primary/15",
             text: "text-primary",
             submit:
-              "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(10,104,244,0.36)] active:translate-y-0 active:scale-[0.98]",
+              "border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary text-white shadow-[0_5px_16px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(10,104,244,0.38)] active:translate-y-[2px] active:border-b-0",
             label: "Simpan Transfer",
           };
 
@@ -266,7 +272,7 @@ export function TxForm({
         type="submit"
         disabled={pending}
         className={cx(
-          "w-full rounded-xl px-4 py-3.5 text-sm font-bold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
+          "min-h-[48px] w-full rounded-2xl px-4 py-3.5 text-[15px] font-bold transition-all duration-150 disabled:pointer-events-none disabled:opacity-50",
           modeAccent.submit,
         )}
       >

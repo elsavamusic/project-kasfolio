@@ -90,41 +90,48 @@ export default async function TxDetailPage({ params, searchParams }: { params: P
         </Card>
       )}
 
-      {refunds && !tx.deletedAt && !feeOfTransferId && !debtId && (
-        <section className="space-y-2">
-          {refunds.items.length > 0 && (
-            <Card className="space-y-1 text-sm">
-              <div className="font-semibold">Refund ({refunds.items.length})</div>
-              {refunds.items.map((r) => (
-                <Link key={r.id} href={`/transaksi/${r.id}`} className="flex justify-between hover:underline">
-                  <span>{formatDateId(r.occurredAt, tz)} · {r.description}</span>
-                  <Money value={r.amount} />
-                </Link>
-              ))}
-              <div className="flex justify-between border-t border-line pt-1 text-muted">
-                <span>Sisa yang bisa di-refund</span><Money value={refunds.remaining} />
-              </div>
-            </Card>
-          )}
-          <RefundForm
-            originalId={tx.id}
-            originalType={tx.type as "income" | "expense"}
-            remaining={refunds.remaining}
-            defaultDate={toLocalDateString(new Date(), tz)}
-            idempotencyKey={crypto.randomUUID()}
-          />
-        </section>
-      )}
+      {((refunds && !tx.deletedAt && !feeOfTransferId && !debtId) || (!tx.deletedAt && tx.type !== "opening" && !feeOfTransferId)) && (
+        <div className="mt-6 space-y-3 border-t border-line pt-5">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted">Aksi Lainnya</div>
 
-      {!tx.deletedAt && tx.type !== "opening" && !feeOfTransferId && (
-        <ConfirmButton
-          action={deleteTransactionAction.bind(null, tx.id)}
-          label={transfer ? "Hapus transfer" : "Hapus transaksi"}
-          question={transfer ? "Kedua sisi transfer (dan biaya adminnya) akan dipindah ke Sampah. Lanjutkan?" : refunds && refunds.items.length > 0 ? "Transaksi dan semua refund-nya akan dipindah ke Sampah dan bisa dipulihkan dalam 30 hari. Lanjutkan?" : "Transaksi akan dipindah ke Sampah dan bisa dipulihkan dalam 30 hari. Lanjutkan?"}
-          confirmLabel="Ya, hapus"
-          variant="danger"
-          redirectTo="/transaksi?pesan=dihapus"
-        />
+          {refunds && !tx.deletedAt && !feeOfTransferId && !debtId && (
+            <section className="space-y-3">
+              {refunds.items.length > 0 && (
+                <Card className="space-y-1.5 text-sm">
+                  <div className="font-bold text-text">Refund ({refunds.items.length})</div>
+                  {refunds.items.map((r) => (
+                    <Link key={r.id} href={`/transaksi/${r.id}`} className="flex justify-between py-1 hover:underline">
+                      <span>{formatDateId(r.occurredAt, tz)} · {r.description}</span>
+                      <Money value={r.amount} />
+                    </Link>
+                  ))}
+                  <div className="flex justify-between border-t border-line pt-2 text-muted">
+                    <span>Sisa yang bisa di-refund</span><Money value={refunds.remaining} />
+                  </div>
+                </Card>
+              )}
+              <RefundForm
+                originalId={tx.id}
+                originalType={tx.type as "income" | "expense"}
+                remaining={refunds.remaining}
+                defaultDate={toLocalDateString(new Date(), tz)}
+                idempotencyKey={crypto.randomUUID()}
+              />
+            </section>
+          )}
+
+          {!tx.deletedAt && tx.type !== "opening" && !feeOfTransferId && (
+            <ConfirmButton
+              action={deleteTransactionAction.bind(null, tx.id)}
+              label={transfer ? "🗑 Hapus transfer" : "🗑 Hapus transaksi"}
+              question={transfer ? "Kedua sisi transfer (dan biaya adminnya) akan dipindah ke Sampah. Lanjutkan?" : refunds && refunds.items.length > 0 ? "Transaksi dan semua refund-nya akan dipindah ke Sampah dan bisa dipulihkan dalam 30 hari. Lanjutkan?" : "Transaksi akan dipindah ke Sampah dan bisa dipulihkan dalam 30 hari. Lanjutkan?"}
+              confirmLabel="Ya, hapus"
+              variant="danger"
+              redirectTo="/transaksi?pesan=dihapus"
+              className="w-full"
+            />
+          )}
+        </div>
       )}
     </div>
   );

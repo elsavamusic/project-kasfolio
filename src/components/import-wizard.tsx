@@ -2,27 +2,77 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { commitImportAction, previewImportAction } from "@/app/actions";
+import { readBcaPdfInBrowser } from "@/lib/bca-pdf-browser";
+import { bcaStatementToCsv, type BcaParseResult } from "@/lib/bca-statement";
 import type { ImportField } from "@/lib/import-parse";
 import type { PreviewResult, PreviewRow, RowStatus } from "@/server/imports";
-import { Alert, Button, Field, Money, cx, inputClass } from "./ui";
+import { Alert, Button, Card, Field, Money, cx, inputClass } from "./ui";
 
 type WalletOpt = { id: string; name: string; workspaceId: string };
 type CatOpt = { id: string; name: string; kind: "income" | "expense"; workspaceId: string; parentName?: string };
 
 const FIELD_LABEL: Record<ImportField, string> = {
-  date: "Tanggal", description: "Deskripsi", amount: "Nominal", type: "Jenis", category: "Kategori",
-  subcategory: "Subkategori", notes: "Catatan", tags: "Tag", debit: "Debit (keluar)", credit: "Kredit (masuk)", ignore: "— Abaikan —",
-};
-const STATUS: Record<RowStatus, { label: string; cls: string }> = {
-  ready: { label: "Siap", cls: "text-income" },
-  review: { label: "Perlu dicek", cls: "text-amber-600" },
-  duplicate: { label: "Duplikat", cls: "text-muted" },
-  error: { label: "Error", cls: "text-expense" },
+  date: "Tanggal",
+  description: "Deskripsi",
+  amount: "Nominal",
+  type: "Jenis",
+  category: "Kategori",
+  subcategory: "Subkategori",
+  notes: "Catatan",
+  tags: "Tag",
+  debit: "Debit (keluar)",
+  credit: "Kredit (masuk)",
+  ignore: "— Abaikan —",
 };
 
-export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets: WalletOpt[]; categories: CatOpt[]; defaultWalletId?: string }) {
+const STATUS: Record<RowStatus, { label: string; cls: string; badge: string; desc: string }> = {
+  ready: {
+    label: "Siap",
+    cls: "text-income",
+    badge: "bg-[#ECFDF5] text-income",
+    desc: "Lengkap & siap disimpan",
+  },
+  review: {
+    label: "Perlu dicek",
+    cls: "text-[#D97706]",
+    badge: "bg-[#FFFBEB] text-[#D97706]",
+    desc: "Kategori belum pasti — bisa langsung diubah",
+  },
+  duplicate: {
+    label: "Duplikat",
+    cls: "text-muted",
+    badge: "bg-surface text-muted",
+    desc: "Mirip transaksi yang sudah ada (tidak dicentang otomatis)",
+  },
+  error: {
+    label: "Error",
+    cls: "text-expense",
+    badge: "bg-[#FEF2F2] text-expense",
+    desc: "Data tidak valid & tidak bisa disimpan",
+  },
+};
+
+export function ImportWizard({
+  wallets,
+  categories,
+  defaultWalletId,
+}: {
+  wallets: WalletOpt[];
+  categories: CatOpt[];
+  defaultWalletId?: string;
+}) {
+  const [sourceMode, setSourceMode] = useState<"bca_pdf" | "csv">("bca_pdf");
   const [walletId, setWalletId] = useState(defaultWalletId ?? wallets[0]?.id ?? "");
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+
+  // State khusus BCA PDF e-Statement
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfPassword, setPdfPassword] = useState("");
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [parsingPdf, setParsingPdf] = useState(false);
+  const [bcaResult, setBcaResult] = useState<BcaParseResult | null>(null);
+  const [excludeSelfTransfers, setExcludeSelfTransfers] = useState(false);
+
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [filter, setFilter] = useState<RowStatus | "all">("all");
@@ -36,27 +86,89 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
   const wallet = wallets.find((w) => w.id === walletId);
   const cats = useMemo(() => categories.filter((c) => c.workspaceId === wallet?.workspaceId), [categories, wallet?.workspaceId]);
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+  const selfTransferCount = useMemo(
+    () => (bcaResult ? bcaResult.transactions.filter((t) => t.possibleSelfTransfer).length : 0),
+    [bcaResult],
+  );
+
+  async function parseSelectedBcaPdf(targetFile: File, password?: string) {
+    setError(null);
+    setParsingPdf(true);
+    const res = await readBcaPdfInBrowser(targetFile, password || undefined);
+    setParsingPdf(false);
+    if (!res.ok) {
+      setBcaResult(null);
+      setNeedsPassword(res.needsPassword);
+      setError(res.message);
+      return;
+    }
+    setNeedsPassword(false);
+    setBcaResult(res.data);
+  }
+
+  async function onPdfChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    setBcaResult(null);
+    setNeedsPassword(false);
+    setPdfPassword("");
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 15 * 1024 * 1024) return setError("File PDF terlalu besar (maksimal 15 MB).");
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") {
+      return setError("Pilih file mutasi berformat .pdf dari myBCA / KlikBCA.");
+    }
+    setPdfFile(f);
+    await parseSelectedBcaPdf(f);
+  }
+
+  function downloadBcaCleanCsv() {
+    if (!bcaResult) return;
+    const csv = "\uFEFF" + bcaStatementToCsv(bcaResult, { excludeSelfTransfers });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const periodSlug = (bcaResult.periodLabel ?? `${bcaResult.year}-${String(bcaResult.month).padStart(2, "0")}`)
+      .toLowerCase()
+      .replace(/\s+/g, "-");
+    a.href = url;
+    a.download = `mutasi-bca-${periodSlug}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function onCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
     setError(null);
     const f = e.target.files?.[0];
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) return setError("File terlalu besar (maksimal 5 MB).");
-    if (/\.xlsx?$/i.test(f.name)) return setError("File Excel (.xlsx) belum didukung langsung. Di Excel pilih File → Save As → CSV, lalu upload file CSV-nya.");
+    if (/\.xlsx?$/i.test(f.name)) {
+      return setError("File Excel (.xlsx) belum didukung langsung. Di Excel pilih File → Save As → CSV (UTF-8), lalu upload file CSV-nya.");
+    }
     setFile({ name: f.name, text: await f.text() });
   }
 
-  const load = (mapping?: PreviewResult["mapping"]) =>
+  const loadPreview = (csvOverride?: { name: string; text: string }, mapping?: PreviewResult["mapping"]) =>
     start(async () => {
-      if (!file) return setError("Pilih file CSV dulu.");
+      const target = csvOverride ?? file;
+      if (!target) return setError("Pilih file mutasi dulu.");
+      if (csvOverride) setFile(csvOverride);
       setError(null);
-      const r = await previewImportAction(walletId, file.text, mapping);
+      const r = await previewImportAction(walletId, target.text, mapping);
       if (r.error || !r.data) return setError(r.error ?? "Gagal membaca file.");
       setPreview(r.data);
       setRows(r.data.rows);
+      setFilter("all");
       setLearn({});
-      setCommitKey(crypto.randomUUID()); // satu kunci per pratinjau → klik ganda tetap 1 impor
+      setCommitKey(crypto.randomUUID());
       setStep("preview");
     });
+
+  function proceedFromBcaPdf() {
+    if (!bcaResult) return;
+    const csvText = bcaStatementToCsv(bcaResult, { excludeSelfTransfers });
+    const name = pdfFile?.name ? `${pdfFile.name.replace(/\.pdf$/i, "")}.csv` : "mutasi-bca.csv";
+    loadPreview({ name, text: csvText });
+  }
 
   function updateRow(i: number, patch: Partial<PreviewRow>, learnable = false) {
     setRows((prev) =>
@@ -64,7 +176,15 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
         if (idx !== i) return r;
         const next = { ...r, ...patch };
         if (patch.type && patch.type !== r.type) next.categoryId = null;
-        if (next.status === "error" && next.amount && next.date && next.description && next.type && next.categoryId && r.reasons.every((x) => x.startsWith("Jenis"))) {
+        if (
+          next.status === "error" &&
+          next.amount &&
+          next.date &&
+          next.description &&
+          next.type &&
+          next.categoryId &&
+          r.reasons.every((x) => x.startsWith("Jenis"))
+        ) {
           next.status = "ready";
           next.reasons = [];
           next.include = true;
@@ -76,12 +196,24 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
     if (learnable) setLearn((l) => ({ ...l, [i]: l[i] ?? false }));
   }
 
+  function bulkSelect(mode: "ready_review" | "none") {
+    setRows((prev) =>
+      prev.map((r) => ({
+        ...r,
+        include: mode === "none" ? false : r.status === "ready" || r.status === "review",
+      })),
+    );
+  }
+
   const included = rows.filter((r) => r.include && r.status !== "error");
   const invalidIncluded = included.filter((r) => !r.type || !r.categoryId || !r.date || !r.amount);
   const totalIn = included.filter((r) => r.type === "income").reduce((s, r) => s + (r.amount ?? 0), 0);
   const totalOut = included.filter((r) => r.type === "expense").reduce((s, r) => s + (r.amount ?? 0), 0);
   const counts = rows.reduce((m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }), {} as Record<string, number>);
-  const shown = rows.map((r, i) => ({ r, i })).filter(({ r }) => filter === "all" || r.status === filter).slice(0, 300);
+  const shown = rows
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => filter === "all" || r.status === filter)
+    .slice(0, 300);
 
   const commit = () =>
     start(async () => {
@@ -90,11 +222,29 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
         .filter(([, on]) => on)
         .map(([i]) => rows[Number(i)])
         .filter((r) => r.categoryId)
-        .map((r) => ({ keyword: r.description.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 2).join(" "), categoryId: r.categoryId! }));
+        .map((r) => ({
+          keyword: r.description
+            .toLowerCase()
+            .replace(/[^a-z0-9 ]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .split(" ")
+            .slice(0, 2)
+            .join(" "),
+          categoryId: r.categoryId!,
+        }));
       const res = await commitImportAction({
         walletId,
         fileName: file?.name ?? "impor.csv",
-        rows: included.map((r) => ({ line: r.line, date: r.date!, description: r.description, amount: r.amount!, type: r.type!, categoryId: r.categoryId!, notes: r.notes })),
+        rows: included.map((r) => ({
+          line: r.line,
+          date: r.date!,
+          description: r.description,
+          amount: r.amount!,
+          type: r.type!,
+          categoryId: r.categoryId!,
+          notes: r.notes,
+        })),
         learnRules,
         idempotencyKey: commitKey ?? undefined,
       });
@@ -104,115 +254,525 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
 
   if (done) {
     return (
-      <div className="space-y-3">
-        <Alert tone="success">{done.count} transaksi berhasil diimpor ke {wallet?.name}.</Alert>
-        <div className="flex gap-2">
-          <Link href={`/wallet/${walletId}`} className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Lihat wallet</Link>
-          <Link href="/impor/riwayat" className="rounded-xl border border-line px-4 py-2">Riwayat impor</Link>
+      <Card className="space-y-4 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#ECFDF5] text-2xl font-extrabold text-income">
+          ✓
         </div>
-      </div>
+        <h2 className="text-xl font-extrabold text-text">Impor Bulk Selesai!</h2>
+        <p className="text-sm text-muted">
+          <b>{done.count} transaksi</b> berhasil masuk ke wallet <b>{wallet?.name}</b>. Saldo &amp; grafik langsung diperbarui.
+        </p>
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
+          <Link
+            href={`/wallet/${walletId}`}
+            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-5 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5"
+          >
+            Lihat Saldo Wallet →
+          </Link>
+          <Link
+            href="/impor/riwayat"
+            className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3 text-sm font-bold text-text transition hover:bg-line/50"
+          >
+            Riwayat Impor (Bisa Batal 1 Klik)
+          </Link>
+        </div>
+      </Card>
     );
   }
 
+  const stepIndex = ["pick", "preview", "confirm"].indexOf(step);
+
   return (
-    <div className="space-y-4">
-      <ol className="flex gap-2 text-xs text-muted">
-        {["Wallet & file", "Pratinjau", "Konfirmasi"].map((s, i) => (
-          <li key={s} className={cx(["pick", "preview", "confirm"].indexOf(step) >= i && "font-semibold text-primary")}>{i + 1}. {s}</li>
-        ))}
+    <div className="space-y-5">
+      {/* Visual 3-Step Stepper */}
+      <ol className="grid grid-cols-3 gap-2">
+        {[
+          { num: 1, title: "Sumber & Wallet" },
+          { num: 2, title: "Pratinjau & Kategori" },
+          { num: 3, title: "Simpan Bulk" },
+        ].map((s, i) => {
+          const isActive = stepIndex === i;
+          const isDone = stepIndex > i;
+          return (
+            <li
+              key={s.num}
+              className={cx(
+                "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-bold transition",
+                isActive
+                  ? "border-primary bg-primary-soft text-primary"
+                  : isDone
+                    ? "border-income/30 bg-[#ECFDF5] text-income"
+                    : "border-line bg-surface text-muted",
+              )}
+            >
+              <span
+                className={cx(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold",
+                  isActive ? "bg-primary text-white" : isDone ? "bg-income text-white" : "bg-line text-muted",
+                )}
+              >
+                {isDone ? "✓" : s.num}
+              </span>
+              <span className="truncate">{s.title}</span>
+            </li>
+          );
+        })}
       </ol>
+
       {error && <Alert>{error}</Alert>}
 
       {step === "pick" && (
         <div className="space-y-4">
-          <Field label="Impor ke wallet">
-            <select value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
-              {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            </select>
-          </Field>
-          <Field label="File CSV" hint="Maksimal 5 MB atau 5.000 baris. Bisa dari Excel/Google Sheets (simpan sebagai CSV) atau mutasi bank.">
-            <input type="file" accept=".csv,text/csv,.txt" onChange={onFile} className={inputClass} />
-          </Field>
-          <Button onClick={() => load()} disabled={!file || !walletId || pending}>{pending ? "Membaca..." : "Lanjut ke pratinjau"}</Button>
-          <p className="text-sm">
-            Belum punya file? <a href="/template/kasfolio-template.csv" className="text-primary underline">Download template CSV</a>
-          </p>
+          {/* Pilihan Wallet Tujuan */}
+          <Card className="space-y-3">
+            <Field label="1. Pilih wallet tujuan impor" hint="Semua transaksi hasil impor akan masuk ke wallet ini">
+              <select value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </Card>
+
+          {/* Pilihan Mode Sumber: PDF Mutasi BCA vs Bulk CSV */}
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-surface p-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode("bca_pdf");
+                setError(null);
+              }}
+              className={cx(
+                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200",
+                sourceMode === "bca_pdf"
+                  ? "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_12px_rgba(10,104,244,0.28)]"
+                  : "text-muted hover:text-text",
+              )}
+            >
+              <span>🏦</span>
+              <span>Mutasi BCA (PDF)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode("csv");
+                setError(null);
+              }}
+              className={cx(
+                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200",
+                sourceMode === "csv"
+                  ? "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_12px_rgba(10,104,244,0.28)]"
+                  : "text-muted hover:text-text",
+              )}
+            >
+              <span>📄</span>
+              <span>Bulk CSV / Excel</span>
+            </button>
+          </div>
+
+          {sourceMode === "bca_pdf" ? (
+            <div className="space-y-4">
+              {/* Panduan 3 langkah khusus e-Statement BCA */}
+              <Card className="space-y-3 border-primary/25 bg-primary-soft/45">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-primary">
+                  <span>🏦</span>
+                  <span>Cara Impor Langsung dari PDF e-Statement BCA</span>
+                </div>
+                <ol className="space-y-1.5 text-[13px] text-text">
+                  <li>
+                    <b>1.</b> Buka <b>myBCA</b> atau <b>KlikBCA</b> → menu <b>e-Statement</b> → unduh mutasi bulanan (format <code>.pdf</code>).
+                  </li>
+                  <li>
+                    <b>2.</b> Upload file PDF di bawah ini — <b>dibaca 100% di browser HP/laptop kamu</b> (file asli tidak pernah dikirim ke server).
+                  </li>
+                  <li>
+                    <b>3.</b> Kasfolio otomatis membersihkan nama merchant QRIS/VA/Transfer, memverifikasi total dengan ringkasan BCA, lalu siap simpan bulk atau unduh CSV bersih.
+                  </li>
+                </ol>
+              </Card>
+
+              <Card className="space-y-4">
+                <Field label="2. Pilih file PDF e-Statement BCA" hint="Mendukung Rekening Tahapan / Xpresi / Bisnis (maks. 15 MB)">
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={onPdfChange}
+                    className={inputClass + " file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"}
+                  />
+                </Field>
+
+                {parsingPdf && (
+                  <Alert tone="info">Membaca halaman PDF e-Statement BCA secara lokal di perangkatmu...</Alert>
+                )}
+
+                {needsPassword && pdfFile && (
+                  <div className="space-y-2 rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4">
+                    <div className="text-sm font-bold text-amber-900">PDF Terkunci Password</div>
+                    <p className="text-xs text-amber-800">
+                      e-Statement BCA dari email biasanya dikunci dengan tanggal lahir (format <code>DDMMYYYY</code>, mis. <code>17081995</code>).
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="password"
+                        value={pdfPassword}
+                        onChange={(e) => setPdfPassword(e.target.value)}
+                        placeholder="Masukkan password PDF..."
+                        className={inputClass}
+                      />
+                      <Button
+                        type="button"
+                        disabled={!pdfPassword || parsingPdf}
+                        onClick={() => parseSelectedBcaPdf(pdfFile, pdfPassword)}
+                      >
+                        Buka PDF
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {bcaResult && (
+                  <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+                          Hasil Baca PDF · {bcaResult.pageCount} halaman
+                          {bcaResult.maskedAccount ? ` · Rek ${bcaResult.maskedAccount}` : ""}
+                        </div>
+                        <div className="text-base font-extrabold text-text">
+                          Periode {bcaResult.periodLabel ?? `${bcaResult.month}/${bcaResult.year}`}
+                        </div>
+                      </div>
+                      {bcaResult.checksum.available && (
+                        <span
+                          className={cx(
+                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
+                            bcaResult.checksum.matched ? "bg-[#ECFDF5] text-income" : "bg-[#FFFBEB] text-[#D97706]",
+                          )}
+                        >
+                          {bcaResult.checksum.matched ? "✓ 100% Cocok Ringkasan BCA" : "⚠ Perlu cek ringkasan"}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 text-sm">
+                      <div className="rounded-xl border border-line bg-card p-3">
+                        <div className="text-xs font-medium text-muted">Mutasi Masuk ({bcaResult.checksum.parsedCrCount}x)</div>
+                        <div className="mt-0.5 text-base font-extrabold text-income">
+                          <Money value={bcaResult.checksum.parsedCrTotal} />
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-line bg-card p-3">
+                        <div className="text-xs font-medium text-muted">Mutasi Keluar ({bcaResult.checksum.parsedDbCount}x)</div>
+                        <div className="mt-0.5 text-base font-extrabold text-expense">
+                          <Money value={bcaResult.checksum.parsedDbTotal} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {bcaResult.warnings.length > 0 && (
+                      <Alert tone="warn">{bcaResult.warnings.join(" ")}</Alert>
+                    )}
+
+                    {selfTransferCount > 0 && (
+                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-card p-3 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={excludeSelfTransfers}
+                          onChange={(e) => setExcludeSelfTransfers(e.target.checked)}
+                          className="mt-0.5"
+                        />
+                        <span className="leading-relaxed text-text">
+                          <b>Kecualikan {selfTransferCount} transaksi Top-Up E-Wallet / Tarik Tunai ATM / Pindah Rekening Sendiri.</b>{" "}
+                          <span className="text-muted">
+                            Centang ini jika GoPay, ShopeePay, DANA, atau Cash dicatat sebagai wallet terpisah di Kasfolio agar tidak dihitung ganda sebagai pengeluaran.
+                          </span>
+                        </span>
+                      </label>
+                    )}
+
+                    <div className="flex flex-col gap-2.5 sm:flex-row">
+                      <Button
+                        type="button"
+                        className="flex-1"
+                        disabled={pending || !walletId}
+                        onClick={proceedFromBcaPdf}
+                      >
+                        {pending
+                          ? "Menyiapkan pratinjau..."
+                          : `Lanjut Pratinjau & Simpan Bulk (${
+                              bcaResult.transactions.length - (excludeSelfTransfers ? selfTransferCount : 0)
+                            }) →`}
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={downloadBcaCleanCsv}>
+                        ↓ Download CSV Bersih
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Panduan Format Bulk CSV yang Jelas */}
+              <Card className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-extrabold text-text">Format Bulk CSV yang Didukung</div>
+                    <p className="text-xs text-muted">
+                      Bisa memakai template resmi Kasfolio atau file CSV mutasi bank (kolom Debit/Kredit otomatis dikenali).
+                    </p>
+                  </div>
+                  <a
+                    href="/template/kasfolio-template.csv"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
+                  >
+                    ↓ Unduh Template CSV
+                  </a>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-line text-muted">
+                        <th className="px-3 py-2 font-bold">tanggal*</th>
+                        <th className="px-3 py-2 font-bold">deskripsi*</th>
+                        <th className="px-3 py-2 font-bold">nominal*</th>
+                        <th className="px-3 py-2 font-bold">jenis</th>
+                        <th className="px-3 py-2 font-bold">kategori</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line font-medium text-text">
+                      <tr>
+                        <td className="px-3 py-2 num">2026-12-01</td>
+                        <td className="px-3 py-2">Gaji Bulanan</td>
+                        <td className="px-3 py-2 num text-income">8000000</td>
+                        <td className="px-3 py-2">pemasukan</td>
+                        <td className="px-3 py-2">Gaji</td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2 num">02/12/2026</td>
+                        <td className="px-3 py-2">Makan siang</td>
+                        <td className="px-3 py-2 num text-expense">25000</td>
+                        <td className="px-3 py-2">pengeluaran</td>
+                        <td className="px-3 py-2">Makanan</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[11px] text-muted">
+                  * Kolom wajib. Pemisah koma (<code>,</code>) maupun titik koma (<code>;</code> Excel Indonesia) otomatis dikenali. Maksimal 5.000 baris per impor.
+                </p>
+              </Card>
+
+              <Card className="space-y-4">
+                <Field label="2. Pilih file CSV" hint="Dari Excel: pilih File → Save As → CSV UTF-8 (.csv)">
+                  <input
+                    type="file"
+                    accept=".csv,text/csv,.txt"
+                    onChange={onCsvFile}
+                    className={inputClass + " file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"}
+                  />
+                </Field>
+                <Button onClick={() => loadPreview()} disabled={!file || !walletId || pending} className="w-full">
+                  {pending ? "Membaca file..." : "Lanjut ke Pratinjau →"}
+                </Button>
+              </Card>
+            </div>
+          )}
         </div>
       )}
 
       {step === "preview" && preview && preview.problems.length > 0 && (
-        <MappingForm header={preview.header} mapping={preview.mapping} problems={preview.problems} onSubmit={load} pending={pending} onBack={() => setStep("pick")} />
+        <MappingForm
+          header={preview.header}
+          mapping={preview.mapping}
+          problems={preview.problems}
+          onSubmit={(m) => loadPreview(undefined, m)}
+          pending={pending}
+          onBack={() => setStep("pick")}
+        />
       )}
 
       {step === "preview" && preview && preview.problems.length === 0 && (
-        <div className="space-y-3">
-          <div className="text-sm">Ke: <b>{wallet?.name}</b> · {rows.length} baris</div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <Chip on={filter === "all"} onClick={() => setFilter("all")}>Semua {rows.length}</Chip>
-            {(Object.keys(STATUS) as RowStatus[]).map((s) => (
-              <Chip key={s} on={filter === s} onClick={() => setFilter(s)}>{STATUS[s].label} {counts[s] ?? 0}</Chip>
-            ))}
-          </div>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+        <div className="space-y-4">
+          <Card className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div>
+                Impor ke <b>{wallet?.name}</b> · <b>{rows.length} baris</b> ditemukan
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => bulkSelect("ready_review")}
+                  className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-white"
+                >
+                  Centang semua siap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => bulkSelect("none")}
+                  className="rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-muted hover:text-expense"
+                >
+                  Kosongkan
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Chip on={filter === "all"} onClick={() => setFilter("all")}>
+                Semua ({rows.length})
+              </Chip>
+              {(Object.keys(STATUS) as RowStatus[]).map((s) => (
+                <Chip key={s} on={filter === s} onClick={() => setFilter(s)}>
+                  {STATUS[s].label} ({counts[s] ?? 0})
+                </Chip>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface p-2.5 text-[11px] text-muted sm:grid-cols-4">
+              {(Object.keys(STATUS) as RowStatus[]).map((s) => (
+                <div key={s}>
+                  <span className={cx("font-bold", STATUS[s].cls)}>{STATUS[s].label}:</span> {STATUS[s].desc}
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
             {shown.map(({ r, i }) => {
               const rowCats = cats.filter((c) => c.kind === r.type);
               return (
-                <li key={r.line} className={cx("space-y-1.5 px-3 py-2.5 text-sm", !r.include && "opacity-60")}>
-                  <div className="flex items-start gap-2">
-                    <input type="checkbox" checked={r.include} disabled={r.status === "error"} onChange={(e) => updateRow(i, { include: e.target.checked })} className="mt-1" aria-label="Impor baris ini" />
+                <li key={r.line} className={cx("space-y-2 px-4 py-3 text-sm transition", !r.include && "bg-surface/60 opacity-60")}>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={r.include}
+                      disabled={r.status === "error"}
+                      onChange={(e) => updateRow(i, { include: e.target.checked })}
+                      className="mt-1"
+                      aria-label="Impor baris ini"
+                    />
                     <div className="min-w-0 flex-1">
-                      <div className="flex justify-between gap-2">
-                        <span className="truncate font-medium">{r.description || "(tanpa deskripsi)"}</span>
-                        {r.amount !== null && <Money value={r.type === "expense" ? -r.amount : r.amount} sign className={r.type === "expense" ? "text-expense" : r.type === "income" ? "text-income" : ""} />}
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="truncate font-bold text-text">{r.description || "(tanpa deskripsi)"}</span>
+                        {r.amount !== null && (
+                          <Money
+                            value={r.type === "expense" ? -r.amount : r.amount}
+                            sign
+                            className={cx("shrink-0 font-bold", r.type === "expense" ? "text-expense" : r.type === "income" ? "text-income" : "")}
+                          />
+                        )}
                       </div>
-                      <div className="text-xs text-muted">Baris {r.line} · {r.date ?? "tanggal?"} · <span className={STATUS[r.status].cls}>{STATUS[r.status].label}</span></div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <span>Baris {r.line}</span>
+                        <span>·</span>
+                        <span className="num">{r.date ?? "tanggal?"}</span>
+                        <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-bold", STATUS[r.status].badge)}>
+                          {STATUS[r.status].label}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  {r.reasons.length > 0 && <div className="pl-6 text-xs text-muted">{r.reasons.join(" ")}</div>}
+                  {r.reasons.length > 0 && <div className="pl-8 text-xs text-muted">{r.reasons.join(" ")}</div>}
                   {r.status !== "error" || r.reasons.every((x) => x.startsWith("Jenis")) ? (
-                    <div className="flex gap-2 pl-6">
-                      <select value={r.type ?? ""} onChange={(e) => updateRow(i, { type: (e.target.value || null) as PreviewRow["type"] })} className={inputClass + " py-1.5 text-xs"} aria-label="Jenis">
-                        <option value="">Jenis?</option>
+                    <div className="grid grid-cols-1 gap-2 pl-8 sm:grid-cols-2">
+                      <select
+                        value={r.type ?? ""}
+                        onChange={(e) => updateRow(i, { type: (e.target.value || null) as PreviewRow["type"] })}
+                        className={inputClass + " py-2 text-xs"}
+                        aria-label="Jenis"
+                      >
+                        <option value="">Pilih jenis?</option>
                         <option value="expense">Pengeluaran</option>
                         <option value="income">Pemasukan</option>
                       </select>
-                      <select value={r.categoryId ?? ""} onChange={(e) => updateRow(i, { categoryId: e.target.value || null }, true)} className={inputClass + " py-1.5 text-xs"} aria-label="Kategori" disabled={!r.type}>
-                        <option value="">Kategori?</option>
-                        {rowCats.map((c) => <option key={c.id} value={c.id}>{c.parentName ? `${c.parentName} › ${c.name}` : c.name}</option>)}
+                      <select
+                        value={r.categoryId ?? ""}
+                        onChange={(e) => updateRow(i, { categoryId: e.target.value || null }, true)}
+                        className={inputClass + " py-2 text-xs"}
+                        aria-label="Kategori"
+                        disabled={!r.type}
+                      >
+                        <option value="">Pilih kategori?</option>
+                        {rowCats.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.parentName ? `${c.parentName} › ${c.name}` : c.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   ) : null}
                   {i in learn && r.categoryId && (
-                    <label className="flex items-center gap-2 pl-6 text-xs">
-                      <input type="checkbox" checked={!!learn[i]} onChange={(e) => setLearn((l) => ({ ...l, [i]: e.target.checked }))} />
-                      Selalu kategorikan &ldquo;{r.description.toLowerCase().split(/\s+/).slice(0, 2).join(" ")}&rdquo; seperti ini
+                    <label className="flex cursor-pointer items-center gap-2.5 pl-8 text-xs font-medium text-primary">
+                      <input
+                        type="checkbox"
+                        checked={!!learn[i]}
+                        onChange={(e) => setLearn((l) => ({ ...l, [i]: e.target.checked }))}
+                      />
+                      <span>
+                        Selalu kategorikan &ldquo;{r.description.toLowerCase().split(/\s+/).slice(0, 2).join(" ")}&rdquo; seperti ini
+                      </span>
                     </label>
                   )}
                 </li>
               );
             })}
           </ul>
-          {shown.length === 300 && <p className="text-xs text-muted">Menampilkan 300 baris pertama untuk filter ini. Semua baris tetap ikut diproses.</p>}
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setStep("pick")}>Kembali</Button>
-            <Button onClick={() => setStep("confirm")} disabled={included.length === 0 || invalidIncluded.length > 0}>
-              Lanjut ke konfirmasi ({included.length})
+          {shown.length === 300 && (
+            <p className="text-xs text-muted">Menampilkan 300 baris pertama untuk filter ini. Semua baris tetap ikut diproses.</p>
+          )}
+          {invalidIncluded.length > 0 && (
+            <Alert tone="warn">{invalidIncluded.length} baris yang dicentang belum punya jenis atau kategori.</Alert>
+          )}
+          <div className="flex gap-2.5">
+            <Button variant="secondary" onClick={() => setStep("pick")}>
+              ← Kembali
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => setStep("confirm")}
+              disabled={included.length === 0 || invalidIncluded.length > 0}
+            >
+              Lanjut Konfirmasi ({included.length} transaksi) →
             </Button>
           </div>
-          {invalidIncluded.length > 0 && <Alert tone="warn">{invalidIncluded.length} baris yang dicentang belum punya jenis atau kategori.</Alert>}
         </div>
       )}
 
       {step === "confirm" && (
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-line bg-card p-4 text-sm">
-            <div><b>{included.length}</b> transaksi akan dimasukkan ke <b>{wallet?.name}</b></div>
-            <div>Masuk <Money value={totalIn} className="text-income" /> · Keluar <Money value={totalOut} className="text-expense" /></div>
-            <div className="mt-2 text-muted">Semua disimpan sekaligus. Kalau ada yang salah, kamu bisa membatalkan impor ini dari halaman Riwayat impor.</div>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setStep("preview")}>Kembali</Button>
-            <Button onClick={commit} disabled={pending}>{pending ? "Menyimpan..." : "Simpan semua"}</Button>
+        <div className="space-y-4">
+          <Card className="space-y-3">
+            <h2 className="text-base font-extrabold text-text">Konfirmasi Simpan Bulk</h2>
+            <p className="text-sm text-muted">
+              <b>{included.length} transaksi</b> akan disimpan sekaligus ke wallet <b>{wallet?.name}</b>.
+            </p>
+            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-surface p-3.5 text-sm">
+              <div>
+                <div className="text-xs font-medium text-muted">Total Pemasukan</div>
+                <div className="mt-0.5 text-base font-extrabold text-income">
+                  <Money value={totalIn} />
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-medium text-muted">Total Pengeluaran</div>
+                <div className="mt-0.5 text-base font-extrabold text-expense">
+                  <Money value={totalOut} />
+                </div>
+              </div>
+            </div>
+            <p className="text-xs text-muted">
+              Tenang — seluruh baris disimpan secara atomik (berhasil semua atau batal semua). Jika ada kesalahan, kamu bisa <b>batalkan seluruh batch impor ini dalam 1 klik</b> dari halaman Riwayat Impor.
+            </p>
+          </Card>
+          <div className="flex gap-2.5">
+            <Button variant="secondary" onClick={() => setStep("preview")}>
+              ← Kembali
+            </Button>
+            <Button className="flex-1" onClick={commit} disabled={pending}>
+              {pending ? "Menyimpan..." : `Simpan ${included.length} Transaksi ✓`}
+            </Button>
           </div>
         </div>
       )}
@@ -222,14 +782,26 @@ export function ImportWizard({ wallets, categories, defaultWalletId }: { wallets
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={cx("rounded-full border px-3 py-1", on ? "border-primary bg-primary/10 text-primary" : "border-line")}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "rounded-full border px-3 py-1.5 font-bold transition-all duration-200 active:scale-95",
+        on ? "border-primary bg-primary text-white shadow-xs" : "border-line bg-card text-muted hover:border-primary/40 hover:text-text",
+      )}
+    >
       {children}
     </button>
   );
 }
 
 function MappingForm({
-  header, mapping, problems, onSubmit, pending, onBack,
+  header,
+  mapping,
+  problems,
+  onSubmit,
+  pending,
+  onBack,
 }: {
   header: string[];
   mapping: Record<number, ImportField>;
@@ -240,19 +812,27 @@ function MappingForm({
 }) {
   const [m, setM] = useState(mapping);
   return (
-    <div className="space-y-3">
+    <Card className="space-y-4">
       <Alert tone="warn">Kolom file belum dikenali. Cocokkan kolom file dengan isian Kasfolio. {problems.join(" ")}</Alert>
       {header.map((h, i) => (
         <Field key={i} label={`Kolom "${h || `#${i + 1}`}"`}>
           <select value={m[i] ?? "ignore"} onChange={(e) => setM({ ...m, [i]: e.target.value as ImportField })} className={inputClass}>
-            {(Object.keys(FIELD_LABEL) as ImportField[]).map((f) => <option key={f} value={f}>{FIELD_LABEL[f]}</option>)}
+            {(Object.keys(FIELD_LABEL) as ImportField[]).map((f) => (
+              <option key={f} value={f}>
+                {FIELD_LABEL[f]}
+              </option>
+            ))}
           </select>
         </Field>
       ))}
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={onBack}>Kembali</Button>
-        <Button onClick={() => onSubmit(m)} disabled={pending}>{pending ? "Membaca..." : "Pakai pemetaan ini"}</Button>
+      <div className="flex gap-2.5">
+        <Button variant="secondary" onClick={onBack}>
+          ← Kembali
+        </Button>
+        <Button className="flex-1" onClick={() => onSubmit(m)} disabled={pending}>
+          {pending ? "Membaca..." : "Pakai Pemetaan Ini →"}
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

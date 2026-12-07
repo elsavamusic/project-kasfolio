@@ -13,11 +13,16 @@ export function PageHeader({ title, back, action }: { title: string; back?: stri
   return (
     <div className="mb-5 flex items-center gap-3">
       {back && (
-        <Link href={back} className="-ml-1 inline-flex size-9 items-center justify-center rounded-full border border-line bg-card text-lg text-text transition hover:bg-surface" aria-label="Kembali">
-          ←
+        <Link
+          href={back}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-b-[3px] border-[#B9123B] bg-gradient-to-b from-[#F43F5E] to-expense px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_12px_rgba(225,29,72,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(225,29,72,0.38)] active:translate-y-[1px] active:border-b-0"
+          aria-label="Kembali"
+        >
+          <span aria-hidden>←</span>
+          <span>Kembali</span>
         </Link>
       )}
-      <h1 className="flex-1 text-2xl font-extrabold tracking-tight text-text">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight text-text sm:text-2xl">{title}</h1>
       {action}
     </div>
   );
@@ -35,7 +40,7 @@ export function TxAmount({ type, signed }: { type: string; signed: number }) {
 }
 
 export const inputClass =
-  "w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-text outline-none transition placeholder:text-muted/70 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12";
+  "w-full appearance-none rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-text outline-none transition placeholder:text-muted/70 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12";
 
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -53,17 +58,21 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
   const styles = {
     primary:
-      "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:from-[#0A68F4] hover:to-primary-dark hover:shadow-[0_8px_22px_rgba(10,104,244,0.36)] active:translate-y-0 active:scale-[0.98]",
+      "border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary text-white shadow-[0_5px_16px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(10,104,244,0.38)] active:translate-y-[2px] active:border-b-0",
     secondary:
-      "border border-line bg-surface text-text hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/60 hover:text-primary active:translate-y-0 active:scale-[0.98]",
+      "border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface text-text shadow-[0_2px_6px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[2px] active:border-b",
     danger:
-      "bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_4px_14px_rgba(225,29,72,0.26)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(225,29,72,0.34)] active:translate-y-0 active:scale-[0.98]",
+      "border-b-[3px] border-[#B9123B] bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_5px_16px_rgba(225,29,72,0.26)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(225,29,72,0.36)] active:translate-y-[2px] active:border-b-0",
     ghost: "text-primary hover:bg-primary-soft active:scale-[0.98]",
   }[variant];
   return (
     <button
       {...props}
-      className={cx("inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold transition-all duration-200 disabled:pointer-events-none disabled:opacity-50", styles, className)}
+      className={cx(
+        "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-all duration-150 disabled:pointer-events-none disabled:opacity-50",
+        styles,
+        className,
+      )}
     >
       {children}
     </button>

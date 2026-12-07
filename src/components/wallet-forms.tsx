@@ -1,7 +1,8 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
 import { Alert, Button, Field, WALLET_TYPE_LABEL, cx, inputClass } from "./ui";
+import { notifyPopup } from "./validation-popup";
 
 const COLORS = ["#0A68F4", "#059669", "#E11D48", "#F59E0B", "#7C3AED", "#0EA5E9", "#EC4899", "#475569"];
 
@@ -16,6 +17,11 @@ export function WalletForm({
   };
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveWalletAction, {});
+  useEffect(() => {
+    if (state.error) {
+      notifyPopup({ tone: "error", title: "Wallet Belum Bisa Disimpan", message: state.error });
+    }
+  }, [state]);
   const [walletType, setWalletType] = useState(initial?.walletType ?? "bank");
   const [color, setColor] = useState(initial?.color ?? COLORS[0]);
   const [namePreview, setNamePreview] = useState(initial?.name ?? "");

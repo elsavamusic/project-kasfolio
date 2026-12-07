@@ -64,7 +64,13 @@ export function ConfirmButton({
         </div>
       )}
 
-      <Button type="button" variant={variant} disabled={pending} onClick={() => (question ? setAsking(true) : go())}>
+      <Button
+        type="button"
+        variant={variant}
+        className={className?.includes("w-full") ? "w-full" : undefined}
+        disabled={pending}
+        onClick={() => (question ? setAsking(true) : go())}
+      >
         {pending ? "Memproses..." : label}
       </Button>
 

@@ -24,6 +24,7 @@ Aplikasi web **mobile-first** untuk mencatat keuangan **pribadi** dan **usaha (U
 - [Setup Neon, domain, dan email](docs/SETUP-NEON-EMAIL.md): langkah yang perlu kamu lakukan sebelum online
 - [Rancangan Deploy Gratis & Domain](docs/DEPLOY-VERCEL-DOMAIN.md): panduan deploy Neon + Vercel gratis di `kasfolio.elsava.web.id` dan rancangan migrasi ke domain baru (`kasfolio.com` / `.id`)
 - [Rancangan Integrasi Email & Pengingat Bulanan](docs/EMAIL-AUTOMATION-PLAN.md): registrasi email, pengingat jatuh tempo, dan rekap bulanan otomatis + lampiran CSV
+- [Rancangan Multi-User & Goals Bersama](docs/MULTI-USER-GOALS-PLAN.md): undang partner/tim, target tabungan bersama, dan laporan gabungan lintas project
 - [Rancangan GitHub](docs/GITHUB-PLAN.md): branch, commit, PR, aturan keamanan
 
 ## Tech stack

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Alert, Button, Field, inputClass } from "./ui";
+import { notifyPopup } from "./validation-popup";
 
 /** Menerjemahkan kode error Better Auth ke Bahasa Indonesia. */
 function pesan(err: { code?: string; message?: string; status?: number } | null | undefined): string {
@@ -51,7 +52,9 @@ export function LoginForm() {
     const { error } = await authClient.signIn.email({ email, password: String(fd.get("password") ?? "") });
     setLoading(false);
     if (error) {
-      setError(pesan(error));
+      const msg = pesan(error);
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Login Belum Berhasil", message: msg });
       if (error.code === "EMAIL_NOT_VERIFIED") setUnverified(email);
       return;
     }
@@ -75,22 +78,63 @@ export function LoginForm() {
           Kirim ulang email verifikasi
         </button>
       )}
-      <Field label="Email">
-        <input name="email" type="email" required autoComplete="email" className={inputClass} />
+      <Field label="Email (Gmail / email aktif)">
+        <div className="relative">
+          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted" aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="3" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+          </span>
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="nama@gmail.com"
+            className={inputClass + " pl-10"}
+          />
+        </div>
       </Field>
       <Field label="Password">
         <div className="relative">
-          <input name="password" type={show ? "text" : "password"} required autoComplete="current-password" className={inputClass + " pr-16"} />
-          <button type="button" onClick={() => setShow(!show)} className="absolute inset-y-0 right-2 text-sm text-muted">
+          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted" aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </span>
+          <input
+            name="password"
+            type={show ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            placeholder="Masukkan password kamu"
+            className={inputClass + " pl-10 pr-20"}
+          />
+          <button
+            type="button"
+            onClick={() => setShow(!show)}
+            className="absolute inset-y-0 right-3 text-xs font-bold text-primary hover:underline"
+          >
             {show ? "Sembunyi" : "Lihat"}
           </button>
         </div>
       </Field>
+      <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs">
+        <span className="flex items-center gap-2 font-semibold text-text">
+          <span className="inline-flex size-4 items-center justify-center rounded-full bg-income text-[10px] font-extrabold text-white">✓</span>
+          Sesi keuangan terenkripsi
+        </span>
+        <span className="rounded-md bg-card px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-muted border border-line">
+          PROTECTED
+        </span>
+      </div>
       <Button type="submit" disabled={loading} className="w-full py-3.5">
-        {loading ? "Memproses..." : "Masuk"}
+        {loading ? "Memproses..." : "→ Masuk ke Dashboard"}
       </Button>
-      <div className="text-right text-sm">
-        <Link href="/lupa-password" className="font-semibold text-primary hover:underline">Lupa password?</Link>
+      <div className="text-right text-xs">
+        <Link href="/lupa-password" className="font-bold text-primary hover:underline">Lupa password?</Link>
       </div>
       <div className="relative py-1">
         <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-line" /></div>
@@ -98,12 +142,15 @@ export function LoginForm() {
       </div>
       <Link
         href="/daftar"
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-bold text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-white active:scale-[0.98]"
+        className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface px-4 py-3 text-sm font-bold text-text transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[2px] active:border-b"
       >
-        Daftar Akun dengan Email →
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+          <path fill="#EA4335" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
+        </svg>
+        <span>Daftar Akun dengan Gmail / Email →</span>
       </Link>
-      <p className="text-center text-xs text-muted">
-        Terintegrasi verifikasi email otomatis untuk keamanan akun &amp; pengingat rekap bulanan.
+      <p className="text-center text-[11px] leading-relaxed text-muted">
+        Verifikasi email otomatis via Resend · siap untuk pengingat &amp; rekap bulanan.
       </p>
     </form>
   );
@@ -121,15 +168,19 @@ export function RegisterForm() {
     const name = String(fd.get("name") ?? "").trim();
     const email = String(fd.get("email") ?? "").trim();
     const password = String(fd.get("password") ?? "");
-    if (!name) return setError("Nama wajib diisi.");
-    if (password.length < 8) return setError("Password minimal 8 karakter.");
-    if (password !== String(fd.get("password2") ?? "")) return setError("Konfirmasi password tidak sama.");
-    if (!fd.get("agree")) return setError("Centang persetujuan syarat & ketentuan dulu.");
+    const fail = (msg: string) => {
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Periksa Form Pendaftaran", message: msg });
+    };
+    if (!name) return fail("Nama wajib diisi.");
+    if (password.length < 8) return fail("Password minimal 8 karakter.");
+    if (password !== String(fd.get("password2") ?? "")) return fail("Konfirmasi password tidak sama.");
+    if (!fd.get("agree")) return fail("Centang persetujuan syarat & ketentuan dulu.");
     setLoading(true);
     setError(null);
     const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/" });
     setLoading(false);
-    if (error) return setError(pesan(error));
+    if (error) return fail(pesan(error));
     setSentTo(email);
   }
 

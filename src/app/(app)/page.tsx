@@ -57,23 +57,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <HideAmounts>
-      {/* Superadmin Command Header */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      {/* Superadmin Command Header — rapi tanpa tombol duplikat */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-primary">
+          <div className="text-xs font-bold uppercase tracking-wider text-primary">
             Control Center · {monthName(d.month)} {d.year}
           </div>
-          <h1 className="mt-0.5 text-2xl font-bold">Hai, {user.name.split(" ")[0]} 👋</h1>
+          <h1 className="mt-0.5 text-2xl font-extrabold text-text">Hai, {user.name.split(" ")[0]} 👋</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <HideToggle />
-          <Link
-            href="/transaksi/baru"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-4 py-2 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(10,104,244,0.36)] active:scale-95"
-          >
-            + Catat transaksi
-          </Link>
-        </div>
+        <HideToggle />
       </div>
 
       {/* Quick Action Bar */}

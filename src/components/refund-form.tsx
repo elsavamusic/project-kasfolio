@@ -20,8 +20,8 @@ export function RefundForm({
   if (remaining <= 0) return <p className="text-sm text-muted">Seluruh nominal sudah di-refund.</p>;
   if (!open) {
     return (
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        {originalType === "expense" ? "Catat refund (uang kembali)" : "Catat refund ke pelanggan"}
+      <Button type="button" variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+        {originalType === "expense" ? "↩ Catat refund (uang kembali)" : "↩ Catat refund ke pelanggan"}
       </Button>
     );
   }
