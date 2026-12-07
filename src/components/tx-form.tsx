@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
+import { formatNominalInput } from "@/lib/money";
 import { ModernSelect } from "./modern-select";
 import { Alert, Field, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
@@ -58,7 +59,8 @@ export function TxForm({
     }
   }, [state]);
   const [mode, setMode] = useState<Mode>(initial.mode);
-  const [amountVal, setAmountVal] = useState<string>(initial.amount ?? "");
+  const [amountVal, setAmountVal] = useState<string>(initial.amount ? formatNominalInput(initial.amount) : "");
+  const [feeVal, setFeeVal] = useState<string>(initial.fee ? formatNominalInput(initial.fee) : "");
   const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [fromId, setFromId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
@@ -86,7 +88,7 @@ export function TxForm({
 
   const addQuickAmount = (delta: number) => {
     const clean = Number(amountVal.replace(/[^\d]/g, "")) || 0;
-    setAmountVal(String(clean + delta));
+    setAmountVal(formatNominalInput(clean + delta));
   };
 
   const modeAccent =
@@ -151,15 +153,15 @@ export function TxForm({
 
       {state.error && !state.field && <Alert>{state.error}</Alert>}
 
-      <Field label="Nominal" error={err("amount")} hint="Bisa ketik 25000, 25.000, 25rb, atau ketuk tombol cepat">
+      <Field label="Nominal" error={err("amount")} hint="Otomatis pemisah titik ribuan (mis. 2.000, 20.000) atau ketuk tombol cepat">
         <div className={cx("flex items-center rounded-2xl border border-line bg-surface px-4 transition focus-within:bg-card focus-within:ring-4", modeAccent.ring)}>
           <span className={cx("text-lg font-extrabold", modeAccent.text)}>Rp</span>
           <input
             name="amount"
-            inputMode="decimal"
+            inputMode="numeric"
             autoComplete="off"
             value={amountVal}
-            onChange={(e) => setAmountVal(e.target.value)}
+            onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
             required
             className="w-full bg-transparent px-2.5 py-3.5 text-2xl font-extrabold text-text outline-none num"
             placeholder="0"
@@ -244,7 +246,14 @@ export function TxForm({
             </Field>
           )}
           <Field label="Biaya admin (opsional)" error={err("fee")} hint="Dicatat sebagai pengeluaran terpisah di wallet asal">
-            <input name="fee" inputMode="decimal" defaultValue={initial.fee} className={inputClass} placeholder="0" />
+            <input
+              name="fee"
+              inputMode="numeric"
+              value={feeVal}
+              onChange={(e) => setFeeVal(formatNominalInput(e.target.value))}
+              className={inputClass}
+              placeholder="0"
+            />
           </Field>
         </>
       ) : (

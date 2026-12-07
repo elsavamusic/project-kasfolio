@@ -35,10 +35,17 @@ const QUICK_FLOWS = [
     badge: "bg-primary-soft text-primary",
   },
   {
+    href: "/struk",
+    title: "Scan Struk / Bukti Transfer",
+    desc: "Upload screenshot myBCA/QRIS, auto-isi penerima & teks goals",
+    icon: "▣",
+    badge: "bg-[#ECFDF5] text-income",
+  },
+  {
     href: "/wallet/baru",
     title: "Tambah Wallet Baru",
     desc: "Rekening bank, e-wallet, atau kas tunai",
-    icon: "▣",
+    icon: "◈",
     badge: "bg-[#F5F3FF] text-[#7C3AED]",
   },
   {
@@ -50,8 +57,8 @@ const QUICK_FLOWS = [
   },
   {
     href: "/impor",
-    title: "Impor Mutasi CSV",
-    desc: "Upload banyak transaksi sekaligus dari Excel",
+    title: "Impor Mutasi BCA (PDF) & CSV",
+    desc: "Upload PDF e-Statement BCA atau bulk CSV sekaligus",
     icon: "↑",
     badge: "bg-surface text-text",
   },

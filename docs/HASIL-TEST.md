@@ -6,11 +6,11 @@
 
 | Jenis test | Jumlah | Hasil |
 |---|---|---|
-| Test otomatis (`npm test`) di PGlite (185 inti + 6 BCA PDF & validasi format) | 191 | **191 lulus, 0 gagal** |
+| Test otomatis (`npm test`) di PGlite (185 inti + 6 BCA PDF + 5 Scan Struk Satuan) | 196 | **196 lulus, 0 gagal** |
 | Simulasi e-Statement BCA 8 halaman asli (positif + upload ulang + undo + non-BCA) | 85 transaksi | **100% cocok (selisih Rp0, 85/85 duplikat terdeteksi)** |
 | Type check (`npm run typecheck`) | — | Bersih, 0 error |
 | Lint (`npm run lint`) | — | Bersih, 0 error, 0 warning |
-| Build production (`npm run build`, Next.js 16.5.0 Turbopack + `proxy.ts`) | 24 route | Berhasil |
+| Build production (`npm run build`, Next.js 16.5.0 Turbopack + `proxy.ts`) | 25 route | Berhasil |
 | Audit UI Browser Desktop (`1280×800`) & Mobile (`393×852`) | Semua menu | 0 console error, 0 horizontal overflow |
 
 ### Yang disempurnakan untuk pemakaian harian individu, pasangan & UMKM
@@ -20,6 +20,7 @@
 - **UI/UX Modern Web & Android/iPhone**: tema pure-white fintech ala Pintu (`Plus Jakarta Sans`), tombol 3D taktil, komponen **`ModernSelect`** kustom pengganti dropdown bawaan OS di seluruh aplikasi, **Filter Transaksi modern** (pencarian + quick chips jenis + preset periode + active chips), ikon SVG seragam bebas anomali, **Popup Validasi & Notifikasi Upload 3D**, serta **Panduan Praktek Interaktif** di tengah layar.
 - **Dashboard Interaktif & Indikator Arus Kas Sehat 50/30/20**: Barometer kesehatan kas animasi + panduan batas aman pengeluaran (`<=70%`), target tabungan (`>=20%`), batas belanja harian sehat, serta **Simulasi Gaji** interaktif.
 - **Impor Mutasi BCA (PDF) 100% Client-Side + Bulk CSV**: pembacaan PDF langsung di browser (`unpdf`), validasi ketat format BCA (menolak bank lain/invoice/scan kosong), verifikasi checksum otomatis terhadap ringkasan BCA, deteksi top-up/ATM/transfer sendiri, penanganan transaksi identik sah di hari yang sama (`(#2)`), serta notifikasi popup berhasil/gagal.
+- **Scan Struk & Catat Satuan (`/struk`, 100% Client-Side OCR)**: upload screenshot bukti transfer (myBCA, m-BCA, Mandiri, BRI, GoPay, QRIS) atau tempel teks, otomatis membaca nominal, tanggal/jam, nama penerima, rekening tujuan, jenis transaksi, sumber dana, dan nomor referensi (`tesseract.js`), ditambah pilihan alokasi sumber saldo (`Dari Gaji Bulanan`, dll.) dan pos goals yang otomatis disusun menjadi teks ringkasan & catatan terstruktur.
 - **Operasional & pemulihan (`vercel.json`, `/api/health`, `/api/cron/reconcile`, `error.tsx`, `global-error.tsx`)**: region Singapore (`sin1`), health check DB, cron rekonsiliasi harian jam 03:00 WIB, dan halaman error boundary berbahasa Indonesia.
 - **CI & Dokumentasi**: `.github/workflows/ci.yml`, template Issue/PR, [DEPLOY-VERCEL-DOMAIN.md](DEPLOY-VERCEL-DOMAIN.md), [EMAIL-AUTOMATION-PLAN.md](EMAIL-AUTOMATION-PLAN.md), dan [MULTI-USER-GOALS-PLAN.md](MULTI-USER-GOALS-PLAN.md).
 

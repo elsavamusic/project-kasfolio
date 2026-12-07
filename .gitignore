@@ -47,3 +47,6 @@ data-pribadi/
 
 # Database lokal development (PGlite)
 .data/
+
+.vercel
+.env*

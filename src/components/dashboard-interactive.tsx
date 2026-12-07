@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatRupiah } from "@/lib/money";
+import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { formatDateId, toLocalTimeString } from "@/lib/dates";
 import { Card, Dot, Empty, Money, TX_TYPE_LABEL, TxAmount, cx } from "./ui";
 
@@ -246,16 +246,16 @@ export function FinancialBarometer({
               <input
                 inputMode="numeric"
                 value={customSalary}
-                onChange={(e) => setCustomSalary(e.target.value.replace(/[^\d.,]/g, ""))}
+                onChange={(e) => setCustomSalary(formatNominalInput(e.target.value))}
                 placeholder={`Gaji / target masuk (aktual: ${formatRupiah(income)})`}
-                className="w-full bg-transparent text-sm font-bold text-text outline-none placeholder:font-normal placeholder:text-muted"
+                className="w-full bg-transparent text-sm font-bold text-text outline-none placeholder:font-normal placeholder:text-muted num"
               />
             </label>
             {[5_000_000, 7_500_000, 10_000_000, 15_000_000].map((v) => (
               <button
                 key={v}
                 type="button"
-                onClick={() => setCustomSalary(String(v))}
+                onClick={() => setCustomSalary(formatNominalInput(v))}
                 className="rounded-full border border-line bg-card px-2.5 py-1.5 text-[11px] font-bold text-muted hover:border-primary/40 hover:text-primary"
               >
                 {v / 1_000_000}jt

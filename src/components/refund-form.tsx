@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { refundAction, type ActionResult } from "@/app/actions";
-import { formatRupiah } from "@/lib/money";
+import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { Alert, Button, Field, inputClass } from "./ui";
 
 /** Form refund di halaman detail transaksi (Blueprint F.7). */
@@ -16,6 +16,7 @@ export function RefundForm({
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(refundAction, {});
   const [open, setOpen] = useState(false);
+  const [refundVal, setRefundVal] = useState("");
   const err = (f: string) => (state.field === f ? state.error : undefined);
   if (remaining <= 0) return <p className="text-sm text-muted">Seluruh nominal sudah di-refund.</p>;
   if (!open) {
@@ -38,7 +39,15 @@ export function RefundForm({
       <input type="hidden" name="originalId" value={originalId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <Field label="Nominal refund" error={err("amount")}>
-        <input name="amount" inputMode="decimal" required className={inputClass} placeholder="0" />
+        <input
+          name="amount"
+          inputMode="numeric"
+          required
+          value={refundVal}
+          onChange={(e) => setRefundVal(formatNominalInput(e.target.value))}
+          className={inputClass + " num"}
+          placeholder="0"
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Tanggal" error={err("date")}>

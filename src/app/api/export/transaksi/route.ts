@@ -31,22 +31,38 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const memberships = await listMemberships(db, user.id);
   const ws = memberships.find((m) => m.workspaceId === sp.get("ws"))?.workspaceId;
+
+  // Dukung parameter shortcut ?bulan=YYYY-MM untuk ekspor laporan bulanan langsung dari Beranda
+  const bulanParam = sp.get("bulan");
+  const mBulan = /^(\d{4})-(\d{2})$/.exec(bulanParam ?? "");
+  let from = sp.get("dari") || undefined;
+  let to = sp.get("sampai") || undefined;
+  if (mBulan && !from && !to) {
+    const y = Number(mBulan[1]);
+    const m = Number(mBulan[2]);
+    if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
+      const lastDay = new Date(y, m, 0).getDate();
+      from = `${mBulan[1]}-${mBulan[2]}-01`;
+      to = `${mBulan[1]}-${mBulan[2]}-${String(lastDay).padStart(2, "0")}`;
+    }
+  }
+
   const filter: TxFilter = {
     workspaceId: ws,
     q: sp.get("q") || undefined,
     walletId: sp.get("wallet") || undefined,
     categoryId: sp.get("kategori") || undefined,
     type: (["income", "expense", "transfer", "adjustment", "refund"] as const).find((t) => t === sp.get("jenis")),
-    from: sp.get("dari") || undefined,
-    to: sp.get("sampai") || undefined,
+    from,
+    to,
     limit: 2000,
   };
 
   const tz = await getUserTimezone(db, user.id);
-  const { items } = await listTransactions(db, user.id, filter);
+  const { items, totalIn, totalOut } = await listTransactions(db, user.id, filter);
 
   const header = ["Tanggal", "Jam", "Jenis", "Nominal", "Wallet", "Kategori", "Deskripsi", "Catatan", "Status"];
-  const rows = items.map((t) => [
+  const rows: Array<Array<string | number>> = items.map((t) => [
     toLocalDateString(t.occurredAt, tz),
     toLocalTimeString(t.occurredAt, tz),
     TYPE_LABEL[t.type] ?? t.type,
@@ -58,12 +74,19 @@ export async function GET(req: NextRequest) {
     t.status,
   ]);
 
+  if (mBulan || from || to) {
+    rows.push([]);
+    rows.push(["RINGKASAN", mBulan ? mBulan[0] : `${from ?? ""} s/d ${to ?? ""}`, "Total Pemasukan", totalIn, "", "", "", "", ""]);
+    rows.push(["RINGKASAN", "", "Total Pengeluaran", -totalOut, "", "", "", "", ""]);
+    rows.push(["RINGKASAN", "", "Arus Kas Bersih", totalIn - totalOut, "", "", "", "", ""]);
+  }
+
   const csv = "\uFEFF" + toCsv([header, ...rows]);
-  const stamp = toLocalDateString(new Date(), tz);
+  const stamp = mBulan ? `laporan-${mBulan[0]}` : `transaksi-${toLocalDateString(new Date(), tz)}`;
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="kasfolio-transaksi-${stamp}.csv"`,
+      "Content-Disposition": `attachment; filename="kasfolio-${stamp}.csv"`,
       "Cache-Control": "no-store",
     },
   });

@@ -12,7 +12,7 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-type MenuIconId = "business" | "debt" | "wallet" | "category" | "import" | "trash" | "log";
+type MenuIconId = "business" | "debt" | "wallet" | "category" | "receipt" | "import" | "trash" | "log";
 
 function MenuIcon({ id }: { id: MenuIconId }) {
   const props = {
@@ -58,6 +58,13 @@ function MenuIcon({ id }: { id: MenuIconId }) {
         <svg {...props}>
           <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
           <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+        </svg>
+      );
+    case "receipt":
+      return (
+        <svg {...props}>
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
         </svg>
       );
     case "import":
@@ -127,6 +134,13 @@ const GROUPS: Array<{
   {
     title: "Alat & Data",
     items: [
+      {
+        href: "/struk",
+        icon: "receipt",
+        badge: "bg-[#ECFDF5] text-income",
+        label: "Scan Struk & Catat Satuan",
+        desc: "Upload screenshot bukti transfer, auto-isi penerima & goals gaji",
+      },
       {
         href: "/impor",
         icon: "import",

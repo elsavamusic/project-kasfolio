@@ -131,3 +131,19 @@ export function formatRupiah(value: number, opts: { sign?: boolean } = {}): stri
   if (opts.sign && value > 0) return `+Rp${abs}`;
   return `Rp${abs}`;
 }
+
+/**
+ * Format input ketikan nominal secara langsung dengan pemisah ribuan titik:
+ * "2000" → "2.000", "20000" → "20.000", "120000" → "120.000".
+ */
+export function formatNominalInput(raw: string | number, opts: { allowNegative?: boolean } = {}): string {
+  const str = typeof raw === "number" ? String(Math.trunc(raw)) : raw;
+  const trimmed = str.trim();
+  if (!trimmed) return "";
+  const isNeg = opts.allowNegative && trimmed.startsWith("-");
+  const digits = trimmed.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (!digits) return isNeg ? "-" : "";
+  const capped = digits.slice(0, 12);
+  const formatted = capped.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return isNeg ? `-${formatted}` : formatted;
+}

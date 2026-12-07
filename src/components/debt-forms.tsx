@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { payDebtAction, saveDebtAction, type ActionResult } from "@/app/actions";
-import { formatRupiah } from "@/lib/money";
+import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, cx, inputClass } from "./ui";
 import type { CategoryOption, WalletOption } from "./tx-form";
@@ -18,6 +18,7 @@ export function DebtForm({
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveDebtAction, {});
   const [kind, setKind] = useState(initial?.kind ?? defaultKind);
+  const [amountVal, setAmountVal] = useState(initial ? formatNominalInput(initial.amount) : "");
   const err = (f: string) => (state.field === f ? state.error : undefined);
   return (
     <form action={action} className="space-y-4">
@@ -50,7 +51,15 @@ export function DebtForm({
         <input name="contactName" required maxLength={80} defaultValue={initial?.contactName} className={inputClass} placeholder="Contoh: Pak Andi" />
       </Field>
       <Field label="Nominal" error={err("amount")} hint="Mencatat hutang/piutang tidak mengubah saldo wallet">
-        <input name="amount" inputMode="decimal" required defaultValue={initial ? String(initial.amount) : ""} className={inputClass} placeholder="0" />
+        <input
+          name="amount"
+          inputMode="numeric"
+          required
+          value={amountVal}
+          onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
+          className={inputClass + " num"}
+          placeholder="0"
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Tanggal" error={err("issuedOn")}>
@@ -81,6 +90,7 @@ export function PayDebtForm({
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(payDebtAction, {});
   const [walletId, setWalletId] = useState(wallets[0]?.id ?? "");
+  const [payVal, setPayVal] = useState(formatNominalInput(remaining));
   const type = kind === "receivable" ? "income" : "expense";
   const wallet = wallets.find((w) => w.id === walletId);
   const cats = useMemo(() => categories.filter((c) => c.kind === type && c.workspaceId === wallet?.workspaceId), [categories, type, wallet?.workspaceId]);
@@ -97,7 +107,14 @@ export function PayDebtForm({
       <input type="hidden" name="debtId" value={debtId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <Field label="Nominal" error={err("amount")}>
-        <input name="amount" inputMode="decimal" required defaultValue={String(remaining)} className={inputClass} />
+        <input
+          name="amount"
+          inputMode="numeric"
+          required
+          value={payVal}
+          onChange={(e) => setPayVal(formatNominalInput(e.target.value))}
+          className={inputClass + " num"}
+        />
       </Field>
       <Field label={kind === "receivable" ? "Masuk ke wallet" : "Dibayar dari wallet"} error={err("walletId")}>
         <ModernSelect

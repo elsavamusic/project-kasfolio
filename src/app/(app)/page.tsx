@@ -125,7 +125,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <span>Transfer</span>
         </Link>
         <a
-          href={`/api/export/transaksi${qs}`}
+          href={`/api/export/transaksi?bulan=${activeKey}${sel ? `&ws=${sel.workspaceId}` : ""}`}
           className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface active:translate-y-[1px]"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text">
@@ -133,7 +133,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />
             </svg>
           </span>
-          <span>Backup CSV</span>
+          <span className="truncate">Laporan {monthName(d.month).slice(0, 3)}</span>
         </a>
       </div>
 
