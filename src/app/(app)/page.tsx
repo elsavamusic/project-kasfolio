@@ -4,6 +4,7 @@ import { HideAmounts, HideToggle } from "@/components/hide-amounts";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
 import {
   CashflowTrendChart,
+  FinancialBarometer,
   InteractiveCategoryChart,
   RecentTransactionsPanel,
 } from "@/components/dashboard-interactive";
@@ -255,6 +256,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
         </div>
       )}
+
+      {/* Animated Financial Health Barometer */}
+      <FinancialBarometer
+        income={d.income}
+        expense={d.expense}
+        net={d.net}
+        monthLabel={`${monthName(d.month)} ${d.year}`}
+      />
 
       {/* Interactive Analytics Row */}
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
