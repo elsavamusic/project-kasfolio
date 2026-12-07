@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   archiveCategoryAction, deleteCategoryAction, deleteRuleAction, mergeCategoryAction, saveCategoryAction, type ActionResult,
 } from "@/app/actions";
+import { ModernSelect } from "./modern-select";
 import { Alert, Button, Dot, Field, cx, inputClass } from "./ui";
 
 type Cat = { id: string; name: string; kind: "income" | "expense"; color: string; systemKey: string | null; archivedAt: Date | null; parentId: string | null; reportGroup: string };
@@ -88,9 +89,14 @@ export function CategoryManager({ workspaceId, business = false, tree, rules }: 
                 <input type="hidden" name="kind" value={sel.kind} />
                 <input name="name" defaultValue={sel.name} maxLength={50} className={inputClass} aria-label="Nama kategori" />
                 {business && !sel.parentId && (
-                  <select name="reportGroup" defaultValue={sel.reportGroup} className={inputClass} aria-label="Kelompok laporan">
-                    {GROUPS[sel.kind].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
+                  <ModernSelect
+                    name="reportGroup"
+                    title="Kelompok laporan"
+                    ariaLabel="Kelompok laporan"
+                    defaultValue={sel.reportGroup}
+                    className="w-full"
+                    options={GROUPS[sel.kind].map(([v, l]) => ({ value: v, label: l }))}
+                  />
                 )}
                 <Button type="submit" variant="secondary" disabled={pending}>Simpan</Button>
               </form>
@@ -102,10 +108,18 @@ export function CategoryManager({ workspaceId, business = false, tree, rules }: 
               )}
               {!sel.systemKey && (
                 <div className="flex gap-2">
-                  <select value={mergeTarget} onChange={(e) => setMergeTarget(e.target.value)} className={inputClass} aria-label="Gabungkan ke">
-                    <option value="">Gabungkan ke kategori...</option>
-                    {flat.filter((c) => c.id !== sel.id && c.parentId !== sel.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  <ModernSelect
+                    title="Gabungkan ke kategori"
+                    ariaLabel="Gabungkan ke"
+                    value={mergeTarget}
+                    onChange={setMergeTarget}
+                    placeholder="Gabungkan ke kategori..."
+                    className="flex-1"
+                    options={[
+                      { value: "", label: "Gabungkan ke kategori..." },
+                      ...flat.filter((c) => c.id !== sel.id && c.parentId !== sel.id).map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                  />
                   <Button variant="secondary" disabled={!mergeTarget || busy} onClick={() => run(() => mergeCategoryAction(sel.id, mergeTarget))}>Gabung</Button>
                 </div>
               )}
@@ -124,16 +138,25 @@ export function CategoryManager({ workspaceId, business = false, tree, rules }: 
         <Field label="Nama"><input name="name" required maxLength={50} className={inputClass} /></Field>
         {business && (
           <Field label="Masuk laporan laba rugi sebagai" hint="Subkategori otomatis ikut kelompok induknya">
-            <select name="reportGroup" key={kind} className={inputClass} defaultValue={kind === "income" ? "revenue" : "opex"}>
-              {GROUPS[kind].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <ModernSelect
+              name="reportGroup"
+              key={kind}
+              title="Kelompok laporan"
+              defaultValue={kind === "income" ? "revenue" : "opex"}
+              options={GROUPS[kind].map(([v, l]) => ({ value: v, label: l }))}
+            />
           </Field>
         )}
         <Field label="Jadikan subkategori dari (opsional)">
-          <select name="parentId" className={inputClass}>
-            <option value="">— Kategori utama —</option>
-            {active.filter((c) => !c.systemKey).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <ModernSelect
+            name="parentId"
+            title="Kategori induk"
+            defaultValue=""
+            options={[
+              { value: "", label: "— Kategori utama —" },
+              ...active.filter((c) => !c.systemKey).map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
         </Field>
         <div className="flex flex-wrap gap-2">
           {COLORS.map((c, i) => (

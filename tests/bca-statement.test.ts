@@ -4,6 +4,7 @@ import {
   cleanBcaDescription,
   parseBcaPlainTextPages,
   parseBcaPositionedPages,
+  validateBcaStatementDocument,
   type PdfTextItem,
 } from "@/lib/bca-statement";
 import { parseCsv } from "@/lib/csv";
@@ -166,5 +167,42 @@ describe("Parser e-Statement PDF BCA", () => {
 
     const trsf = cleanBcaDescription(["TRSF E-BANKING DB", "0408/FTSCY/WS95271", "100000.00", "jajan", "RINA SARI"], null);
     expect(trsf.description).toBe("Transfer ke jajan · RINA SARI");
+  });
+
+  it("menolak dokumen non-BCA (bank lain, invoice, atau scan kosong)", () => {
+    const mandiri = validateBcaStatementDocument(["BANK MANDIRI", "e-Statement Livin' by Mandiri", "TANGGAL KETERANGAN MUTASI"], true);
+    expect(mandiri.ok).toBe(false);
+    if (!mandiri.ok) expect(mandiri.reason).toContain("Mandiri");
+
+    const invoice = validateBcaStatementDocument(["INVOICE #2026-001", "Total Bayar Rp500.000"], false);
+    expect(invoice.ok).toBe(false);
+
+    const emptyScan = validateBcaStatementDocument([], false);
+    expect(emptyScan.ok).toBe(false);
+
+    const validBca = validateBcaStatementDocument(["REKENING TAHAPAN", "PERIODE : AGUSTUS 2025", "NO. REKENING : 1234567890"], true);
+    expect(validBca.ok).toBe(true);
+  });
+
+  it("membedakan 2 transaksi identik sah di hari yang sama dengan (#2) saat ekspor CSV agar keduanya tidak dianggap duplikat", () => {
+    const sameDaySample = `
+REKENING TAHAPAN
+PERIODE : AGUSTUS 2025
+TANGGAL KETERANGAN CBG MUTASI SALDO
+25/08 TRSF E-BANKING DB 2508/FTSCY/WS95271
+TOKO MAJU
+16,000.00 DB
+25/08 TRSF E-BANKING DB 2508/FTSCY/WS95271
+TOKO MAJU
+16,000.00 DB
+MUTASI DB : 32,000.00 2
+`;
+    const res = parseBcaPlainTextPages([sameDaySample]);
+    expect(res.transactions).toHaveLength(2);
+    const csv = bcaStatementToCsv(res);
+    const rows = parseCsv(csv);
+    expect(rows).toHaveLength(3); // header + 2 rows
+    expect(rows[1][1]).toBe("Transfer ke TOKO MAJU");
+    expect(rows[2][1]).toBe("Transfer ke TOKO MAJU (#2)");
   });
 });

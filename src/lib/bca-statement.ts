@@ -648,6 +648,60 @@ export function parseBcaPlainTextPages(pages: string[]): BcaParseResult {
   return finalizeResult(meta, summary, transactions, pages.length);
 }
 
+const OTHER_BANK_SIGNATURES: Array<{ name: string; re: RegExp }> = [
+  { name: "Bank Mandiri / Livin'", re: /\b(?:BANK\s+MANDIRI|LIVIN['’]?\s*BY\s*MANDIRI|MANDIRI\s+ONLINE)\b/i },
+  { name: "Bank BRI / BRImo", re: /\b(?:BANK\s+RAKYAT\s+INDONESIA|BANK\s+BRI|BRIMO)\b/i },
+  { name: "Bank BNI", re: /\b(?:BANK\s+NEGARA\s+INDONESIA|BANK\s+BNI|BNI\s+MOBILE)\b/i },
+  { name: "SeaBank", re: /\bSEABANK\b/i },
+  { name: "Bank Jago", re: /\bBANK\s+JAGO\b/i },
+  { name: "CIMB Niaga", re: /\b(?:CIMB\s+NIAGA|OCTO\s+MOBILE)\b/i },
+  { name: "Bank Permata", re: /\bBANK\s+PERMATA\b/i },
+  { name: "OCBC", re: /\bOCBC\s+NISP\b/i },
+  { name: "Bank BSI", re: /\bBANK\s+SYARIAH\s+INDONESIA\b/i },
+];
+
+/**
+ * Validasi ketat apakah dokumen PDF benar-benar e-Statement resmi BCA (bukan bank lain,
+ * bukan invoice/struk, dan bukan dokumen acak).
+ */
+export function validateBcaStatementDocument(
+  firstPageLines: string[],
+  hasAnyTableHeader: boolean,
+): { ok: true } | { ok: false; reason: string } {
+  const full = firstPageLines.join("\n");
+  if (!full.trim()) {
+    return {
+      ok: false,
+      reason: "Teks PDF kosong. Kemungkinan file ini hasil scan/foto (bukan PDF asli dari myBCA / KlikBCA).",
+    };
+  }
+
+  for (const bank of OTHER_BANK_SIGNATURES) {
+    if (bank.re.test(full) && !/\bREKENING\s+TAHAPAN\b/i.test(full)) {
+      return {
+        ok: false,
+        reason: `File ini terdeteksi sebagai mutasi ${bank.name}, bukan e-Statement BCA. Untuk bank selain BCA, gunakan tab Bulk CSV / Excel.`,
+      };
+    }
+  }
+
+  const hasBcaHeader =
+    /\bREKENING\s+(?:TAHAPAN|GIRO)\b/i.test(full) ||
+    /\bTAHAPAN\s*(?:XPRESI|GOLD|BCA)?\b/i.test(full) ||
+    /\bBCA\b/i.test(full) ||
+    (/\bNO\.\s*REKENING\b/i.test(full) && /\bPERIODE\b/i.test(full));
+
+  if (!hasBcaHeader || !hasAnyTableHeader) {
+    return {
+      ok: false,
+      reason:
+        "Format file tidak sesuai e-Statement mutasi BCA. Pastikan file adalah PDF mutasi resmi dari myBCA / KlikBCA (memiliki kolom TANGGAL, KETERANGAN, dan MUTASI).",
+    };
+  }
+
+  return { ok: true };
+}
+
 /** Konversi hasil parse PDF BCA menjadi CSV standar Kasfolio siap impor/unduh. */
 export function bcaStatementToCsv(
   result: BcaParseResult,
@@ -655,12 +709,22 @@ export function bcaStatementToCsv(
 ): string {
   const rows = result.transactions.filter((t) => !(opts.excludeSelfTransfers && t.possibleSelfTransfer));
   const header = ["tanggal", "deskripsi", "nominal", "jenis", "catatan"];
-  const body = rows.map((t) => [
-    t.date,
-    t.description,
-    t.amount,
-    t.type === "income" ? "pemasukan" : "pengeluaran",
-    t.selfTransferReason ? `[Info: ${t.selfTransferReason}] ${t.rawDetails}` : t.rawDetails,
-  ]);
+  // Jika dalam 1 e-Statement resmi BCA ada 2+ transaksi sah yang tanggal, deskripsi, nominal, dan jenisnya identik
+  // (mis. transfer 2x di hari yang sama ke penerima yang sama), tandai (#2), (#3) agar keduanya masuk
+  // tanpa dianggap duplikat dalam file, sekaligus tetap terdeteksi duplikat bila file yang sama di-upload ulang!
+  const seen = new Map<string, number>();
+  const body = rows.map((t) => {
+    const key = `${t.date}|${t.type}|${t.amount}|${t.description.trim().toLowerCase()}`;
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    const desc = count > 1 ? `${t.description} (#${count})` : t.description;
+    return [
+      t.date,
+      desc,
+      t.amount,
+      t.type === "income" ? "pemasukan" : "pengeluaran",
+      t.selfTransferReason ? `[Info: ${t.selfTransferReason}] ${t.rawDetails}` : t.rawDetails,
+    ];
+  });
   return toCsv([header, ...body]);
 }

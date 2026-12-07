@@ -15,7 +15,17 @@ export default async function WalletsPage() {
 
   return (
     <div>
-      <PageHeader title="Wallet" action={<Link href="/wallet/baru" className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white">+ Tambah</Link>} />
+      <PageHeader
+        title="Wallet"
+        action={
+          <Link
+            href="/wallet/baru"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm"
+          >
+            + Tambah Wallet
+          </Link>
+        }
+      />
       {active.length === 0 && <Empty>Belum ada wallet. Tambahkan BCA, Cash, GoPay, atau tempat uangmu yang lain.</Empty>}
       {[...groups.entries()].map(([ws, list]) => (
         <section key={ws} className="mb-5">

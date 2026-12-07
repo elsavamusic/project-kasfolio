@@ -58,29 +58,38 @@ export function FinancialBarometer({
   monthLabel: string;
 }) {
   const [mounted, setMounted] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
+  const [customSalary, setCustomSalary] = useState("");
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
   }, []);
 
+  const parsedCustomSalary = Number(customSalary.replace(/\D/g, "")) || 0;
+  const isSimulated = parsedCustomSalary > 0;
+  const activeIncome = isSimulated ? parsedCustomSalary : income;
+  const activeNet = isSimulated ? activeIncome - expense : net;
+
   // Skor barometer 0..100: berdasarkan rasio simpan (net / income), dipetakan ke 0..100 agar responsif.
-  const rawSavePct = income > 0 ? Math.round(((income - expense) / income) * 100) : expense > 0 ? -100 : 0;
+  const rawSavePct = activeIncome > 0 ? Math.round((activeNet / activeIncome) * 100) : expense > 0 ? -100 : 0;
   // Pemetaan skor visual: -50% → 5, 0% → 35, +20% → 62, +50% → 85, +75%+ → 98
   const score =
-    income <= 0 && expense <= 0
+    activeIncome <= 0 && expense <= 0
       ? 50
       : Math.max(4, Math.min(98, Math.round(35 + rawSavePct * 0.85)));
 
   const status =
-    income <= 0 && expense <= 0
-      ? { label: "Belum ada data", tone: "bg-surface text-muted", color: "#64748B", hint: "Catat pemasukan & pengeluaran bulan ini untuk mengaktifkan barometer." }
+    activeIncome <= 0 && expense <= 0
+      ? { label: "Belum ada data", tone: "bg-surface text-muted", color: "#64748B", hint: "Catat gaji/pemasukan & pengeluaran bulan ini atau buka Simulasi Gaji di bawah." }
       : rawSavePct >= 30
-        ? { label: "Sangat Sehat", tone: "bg-[#ECFDF5] text-income", color: "#059669", hint: "Surplus kuat! Ruang menabung dan modal usaha sangat aman." }
-        : rawSavePct >= 10
-          ? { label: "Sehat & Stabil", tone: "bg-primary-soft text-primary", color: "#0A68F4", hint: "Arus kas positif. Pertahankan disiplin pengeluaran bulanan." }
-          : rawSavePct >= 0
-            ? { label: "Waspada Tipis", tone: "bg-[#FFFBEB] text-[#D97706]", color: "#F59E0B", hint: "Pemasukan dan pengeluaran hampir impas. Cek pos pengeluaran terbesar." }
-            : { label: "Defisit · Perlu Rem", tone: "bg-[#FEF2F2] text-expense", color: "#E11D48", hint: "Pengeluaran lebih besar dari pemasukan bulan ini." };
+        ? { label: "Sangat Sehat", tone: "bg-[#ECFDF5] text-income", color: "#059669", hint: "Surplus kuat (>=30%)! Ruang tabungan, dana darurat, dan modal usaha sangat aman." }
+        : rawSavePct >= 20
+          ? { label: "Sehat & Ideal", tone: "bg-[#ECFDF5] text-income", color: "#059669", hint: "Sesuai standar sehat (nabung >=20% & pengeluaran <=80%). Pertahankan!" }
+          : rawSavePct >= 10
+            ? { label: "Cukup Stabil", tone: "bg-primary-soft text-primary", color: "#0A68F4", hint: "Arus kas positif, namun rasio tabungan masih di bawah target ideal 20%." }
+            : rawSavePct >= 0
+              ? { label: "Waspada Tipis", tone: "bg-[#FFFBEB] text-[#D97706]", color: "#F59E0B", hint: "Pengeluaran hampir menghabiskan pemasukan (>90%). Rem belanja konsumtif." }
+              : { label: "Defisit · Perlu Rem", tone: "bg-[#FEF2F2] text-expense", color: "#E11D48", hint: "Pengeluaran lebih besar dari pemasukan. Segera cek pos terbesar di bawah." };
 
   const radius = 78;
   const semiCircumference = Math.PI * radius;
@@ -88,7 +97,15 @@ export function FinancialBarometer({
   const filledArc = (activeScore / 100) * semiCircumference;
   // Sudut jarum: -90deg (kiri / 0) sampai +90deg (kanan / 100)
   const needleAngle = -90 + (activeScore / 100) * 180;
-  const expenseRatio = income > 0 ? Math.min(100, Math.round((expense / income) * 100)) : expense > 0 ? 100 : 0;
+  const expenseRatio = activeIncome > 0 ? Math.min(100, Math.round((expense / activeIncome) * 100)) : expense > 0 ? 100 : 0;
+
+  // Indikator sehat 50 / 30 / 20 berdasarkan pemasukan/gaji aktif
+  const safeMaxExpense = Math.round(activeIncome * 0.7); // Ideal pengeluaran <= 70% (maks sehat 80%)
+  const idealNeeds50 = Math.round(activeIncome * 0.5);
+  const idealWants30 = Math.round(activeIncome * 0.3);
+  const idealSaving20 = Math.round(activeIncome * 0.2);
+  const safeDailyBudget = Math.round(safeMaxExpense / 30);
+  const savingGap = idealSaving20 - Math.max(0, activeNet);
 
   return (
     <Card className="mb-5 overflow-hidden">
@@ -162,7 +179,7 @@ export function FinancialBarometer({
             <div className="text-right">
               <div className="text-xs font-semibold text-muted">Rasio Simpan</div>
               <div className={cx("text-xl font-extrabold num", rawSavePct >= 0 ? "text-income" : "text-expense")}>
-                {income > 0 ? `${rawSavePct}%` : "—"}
+                {activeIncome > 0 ? `${rawSavePct}%` : "—"}
               </div>
             </div>
           </div>
@@ -171,8 +188,8 @@ export function FinancialBarometer({
           <div className="space-y-1.5 rounded-2xl bg-surface p-3.5">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-muted">Terpakai untuk pengeluaran ({expenseRatio}%)</span>
-              <span className={cx("font-bold", net >= 0 ? "text-income" : "text-expense")} data-amount>
-                Sisa <Money value={net} sign />
+              <span className={cx("font-bold", activeNet >= 0 ? "text-income" : "text-expense")} data-amount>
+                Sisa <Money value={activeNet} sign />
               </span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
@@ -181,9 +198,9 @@ export function FinancialBarometer({
                 style={{
                   width: `${mounted ? expenseRatio : 0}%`,
                   background:
-                    expenseRatio > 90
+                    expenseRatio > 85
                       ? "linear-gradient(90deg, #F59E0B, #E11D48)"
-                      : expenseRatio > 65
+                      : expenseRatio > 70
                         ? "linear-gradient(90deg, #0A68F4, #F59E0B)"
                         : "linear-gradient(90deg, #0A68F4, #059669)",
                 }}
@@ -191,10 +208,160 @@ export function FinancialBarometer({
             </div>
             <div className="flex justify-between text-[11px] font-medium text-muted" data-amount>
               <span>Keluar: <Money value={expense} className="font-semibold text-text" /></span>
-              <span>Masuk: <Money value={income} className="font-semibold text-text" /></span>
+              <span>
+                {isSimulated ? "Simulasi Gaji: " : "Masuk: "}
+                <Money value={activeIncome} className="font-semibold text-text" />
+              </span>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Panduan Arus Kas Sehat (50/30/20) & Simulasi Gaji vs Pengeluaran */}
+      <div className="mt-4 border-t border-line pt-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              Indikator Arus Kas Sehat (Aturan 50 / 30 / 20)
+            </div>
+            <p className="text-xs text-muted">
+              {activeIncome > 0
+                ? "Patokan batas pengeluaran aman & target tabungan dari pemasukan bulan ini."
+                : "Masukkan simulasi gaji/omzet bulanan untuk melihat batas pengeluaran yang sehat."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSimOpen((v) => !v)}
+            className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary-soft"
+          >
+            {simOpen ? "Tutup Simulasi" : isSimulated ? "Ubah Simulasi Gaji" : "Simulasi Gaji"}
+          </button>
+        </div>
+
+        {simOpen && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/25 bg-primary-soft/45 p-3 animate-page-in">
+            <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs">
+              <span className="font-bold text-primary">Rp</span>
+              <input
+                inputMode="numeric"
+                value={customSalary}
+                onChange={(e) => setCustomSalary(e.target.value.replace(/[^\d.,]/g, ""))}
+                placeholder={`Gaji / target masuk (aktual: ${formatRupiah(income)})`}
+                className="w-full bg-transparent text-sm font-bold text-text outline-none placeholder:font-normal placeholder:text-muted"
+              />
+            </label>
+            {[5_000_000, 7_500_000, 10_000_000, 15_000_000].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setCustomSalary(String(v))}
+                className="rounded-full border border-line bg-card px-2.5 py-1.5 text-[11px] font-bold text-muted hover:border-primary/40 hover:text-primary"
+              >
+                {v / 1_000_000}jt
+              </button>
+            ))}
+            {isSimulated && (
+              <button
+                type="button"
+                onClick={() => setCustomSalary("")}
+                className="rounded-full bg-card px-2.5 py-1.5 text-[11px] font-bold text-expense hover:bg-[#FEF2F2]"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
+
+        {activeIncome > 0 && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="rounded-2xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-muted">
+                  <span>Batas Aman Keluar (≤70%)</span>
+                  <span
+                    className={cx(
+                      "rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+                      expense <= safeMaxExpense
+                        ? "bg-[#ECFDF5] text-income"
+                        : expense <= activeIncome * 0.85
+                          ? "bg-[#FFFBEB] text-[#D97706]"
+                          : "bg-[#FEF2F2] text-expense",
+                    )}
+                  >
+                    {expense <= safeMaxExpense ? "Aman" : expense <= activeIncome * 0.85 ? "Ketat" : "Melebihi"}
+                  </span>
+                </div>
+                <div className="mt-1 text-sm font-extrabold text-text" data-amount>
+                  <Money value={safeMaxExpense} />
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted" data-amount>
+                  {expense <= safeMaxExpense
+                    ? <>Sisa ruang <Money value={safeMaxExpense - expense} className="font-semibold text-income" /></>
+                    : <>Lewat <Money value={expense - safeMaxExpense} className="font-semibold text-expense" /></>}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-muted">
+                  <span>Target Tabungan (≥20%)</span>
+                  <span
+                    className={cx(
+                      "rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+                      savingGap <= 0 ? "bg-[#ECFDF5] text-income" : "bg-[#FFFBEB] text-[#D97706]",
+                    )}
+                  >
+                    {savingGap <= 0 ? "Tercapai" : "Belum"}
+                  </span>
+                </div>
+                <div className="mt-1 text-sm font-extrabold text-income" data-amount>
+                  <Money value={idealSaving20} />
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted" data-amount>
+                  {savingGap <= 0
+                    ? <>Aktual surplus <Money value={activeNet} className="font-semibold text-income" /></>
+                    : <>Kurang <Money value={savingGap} className="font-semibold text-[#D97706]" /> dari target</>}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-surface p-3">
+                <div className="text-[11px] font-semibold text-muted">Batas Belanja Harian Sehat</div>
+                <div className="mt-1 text-sm font-extrabold text-primary" data-amount>
+                  <Money value={safeDailyBudget} /> <span className="text-[11px] font-semibold text-muted">/ hari</span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted">
+                  Agar akhir bulan tetap surplus ≥ 20%
+                </div>
+              </div>
+            </div>
+
+            {/* Porsi Visual 50% Kebutuhan · 30% Gaya Hidup · 20% Tabungan */}
+            <div className="rounded-2xl border border-line bg-card p-3">
+              <div className="mb-2 flex h-2 w-full overflow-hidden rounded-full bg-line">
+                <div className="bg-primary" style={{ width: "50%" }} />
+                <div className="bg-[#F59E0B]" style={{ width: "30%" }} />
+                <div className="bg-income" style={{ width: "20%" }} />
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-[11px]" data-amount>
+                <div className="min-w-0">
+                  <span className="inline-block size-2 rounded-full bg-primary mr-1" />
+                  <span className="font-semibold text-muted">50% Pokok</span>
+                  <div className="truncate font-bold text-text"><Money value={idealNeeds50} /></div>
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-block size-2 rounded-full bg-[#F59E0B] mr-1" />
+                  <span className="font-semibold text-muted">30% Gaya Hidup</span>
+                  <div className="truncate font-bold text-text"><Money value={idealWants30} /></div>
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-block size-2 rounded-full bg-income mr-1" />
+                  <span className="font-semibold text-muted">20% Tabungan</span>
+                  <div className="truncate font-bold text-income"><Money value={idealSaving20} /></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -267,22 +434,22 @@ export function CashflowTrendChart({
       </div>
 
       {focused && (
-        <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface p-3.5 text-[13px] transition-all">
-          <div>
-            <div className="text-xs font-medium text-muted">Pemasukan ({focused.label})</div>
-            <div className="mt-1 text-sm font-bold text-income" data-amount>
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface p-2.5 text-[12px] transition-all sm:gap-3 sm:p-3.5 sm:text-[13px]">
+          <div className="min-w-0">
+            <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Masuk ({focused.label})</div>
+            <div className="mt-1 truncate text-xs font-bold text-income sm:text-sm" data-amount>
               <Money value={focused.income} />
             </div>
           </div>
-          <div>
-            <div className="text-xs font-medium text-muted">Pengeluaran ({focused.label})</div>
-            <div className="mt-1 text-sm font-bold text-expense" data-amount>
+          <div className="min-w-0">
+            <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Keluar ({focused.label})</div>
+            <div className="mt-1 truncate text-xs font-bold text-expense sm:text-sm" data-amount>
               <Money value={focused.expense} />
             </div>
           </div>
-          <div>
-            <div className="text-xs font-medium text-muted">Arus Bersih</div>
-            <div className={cx("mt-1 text-sm font-bold", focused.net >= 0 ? "text-income" : "text-expense")} data-amount>
+          <div className="min-w-0">
+            <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Arus Bersih</div>
+            <div className={cx("mt-1 truncate text-xs font-bold sm:text-sm", focused.net >= 0 ? "text-income" : "text-expense")} data-amount>
               <Money value={focused.net} sign />
             </div>
           </div>

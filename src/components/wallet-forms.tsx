@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
 import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
+import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, WALLET_TYPE_LABEL, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
 
@@ -79,9 +80,12 @@ export function WalletForm({
 
       {!initial && workspaces.length > 1 && (
         <Field label="Workspace">
-          <select name="workspaceId" className={inputClass}>
-            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-          </select>
+          <ModernSelect
+            name="workspaceId"
+            title="Pilih buku / workspace"
+            defaultValue={workspaces[0]?.id}
+            options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+          />
         </Field>
       )}
       {!initial && workspaces.length === 1 && <input type="hidden" name="workspaceId" value={workspaces[0].id} />}

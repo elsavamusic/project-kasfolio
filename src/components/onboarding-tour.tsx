@@ -135,17 +135,16 @@ export function OnboardingTour() {
 
   if (mode === "hidden") return null;
 
-  // 1. Popup Selamat Datang (bisa langsung Mulai Praktek atau Lewati Tutorial)
+  // 1. Popup Selamat Datang (selalu di tengah layar agar nyaman di HP & Web)
   if (mode === "welcome") {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[3px] animate-fade-in sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[3px] animate-fade-in"
         role="dialog"
         aria-modal="true"
         aria-label="Panduan praktek Kasfolio"
       >
-        <div className="w-full max-w-md rounded-t-3xl bg-card p-6 pb-[max(env(safe-area-inset-bottom),24px)] shadow-[0_-16px_44px_rgba(15,23,42,0.2)] animate-sheet-up sm:rounded-3xl sm:pb-6 sm:shadow-2xl">
-          <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line sm:hidden" />
+        <div className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-card p-6 shadow-2xl animate-sheet-up">
           <div className="mb-4 flex items-center justify-between">
             <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
               Panduan Interaktif · 1 Menit
@@ -194,15 +193,15 @@ export function OnboardingTour() {
     );
   }
 
-  // 2. Popup Selesai Praktek
+  // 2. Popup Selesai Praktek (tengah layar)
   if (mode === "celebrate") {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[3px] animate-fade-in sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[3px] animate-fade-in"
         role="dialog"
         aria-modal="true"
       >
-        <div className="w-full max-w-md rounded-t-3xl bg-card p-6 pb-[max(env(safe-area-inset-bottom),24px)] text-center shadow-2xl animate-sheet-up sm:rounded-3xl sm:pb-6">
+        <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 text-center shadow-2xl animate-sheet-up">
           <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-[#ECFDF5] text-3xl text-income">
             ✓
           </div>
@@ -227,7 +226,7 @@ export function OnboardingTour() {
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-4 py-2.5 text-xs font-bold text-white shadow-[0_6px_20px_rgba(10,104,244,0.38)] transition hover:-translate-y-0.5 md:bottom-6"
+        className="fixed right-4 top-[68px] z-40 flex items-center gap-2 rounded-full border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(10,104,244,0.34)] transition hover:-translate-y-0.5 active:translate-y-[1px] md:bottom-6 md:top-auto"
       >
         <span>✨ Panduan</span>
         <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
@@ -238,10 +237,15 @@ export function OnboardingTour() {
   }
 
   return (
-    <aside
-      aria-label="Panduan praktek interaktif"
-      className="fixed bottom-24 left-3 right-3 z-40 mx-auto max-w-md rounded-3xl border border-primary/25 bg-card p-4 shadow-[0_14px_40px_rgba(15,23,42,0.18)] animate-sheet-up md:bottom-6 md:left-auto md:right-6 md:w-[360px]"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px] animate-fade-in"
+      onClick={() => setMinimized(true)}
     >
+      <aside
+        aria-label="Panduan praktek interaktif"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-3xl border border-primary/25 bg-card p-5 shadow-[0_20px_50px_rgba(15,23,42,0.22)] animate-sheet-up"
+      >
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-white">
@@ -286,7 +290,8 @@ export function OnboardingTour() {
         <div className="mt-3 flex items-center gap-2">
           <Link
             href={nextMission.href}
-            className="inline-flex flex-1 items-center justify-center rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5"
+            onClick={() => setMinimized(true)}
+            className="inline-flex flex-1 items-center justify-center rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 active:translate-y-[1px]"
           >
             {nextMission.cta}
           </Link>
@@ -308,16 +313,17 @@ export function OnboardingTour() {
       </div>
 
       {/* Daftar centang ringkas */}
-      <div className="mt-2.5 flex items-center justify-between gap-1 px-1">
+      <div className="mt-3 flex items-center justify-between gap-1.5 px-0.5">
         {MISSIONS.map((m) => {
           const isDone = completed.includes(m.id);
           return (
             <Link
               key={m.id}
               href={m.href}
+              onClick={() => setMinimized(true)}
               title={m.title}
               className={cx(
-                "flex h-6 flex-1 items-center justify-center rounded-lg text-[11px] font-bold transition",
+                "flex h-7 flex-1 items-center justify-center rounded-lg text-[11px] font-bold transition",
                 isDone ? "bg-[#ECFDF5] text-income" : m.id === nextMission.id ? "bg-primary-soft text-primary" : "bg-surface text-muted",
               )}
             >
@@ -327,6 +333,7 @@ export function OnboardingTour() {
         })}
       </div>
     </aside>
+    </div>
   );
 }
 

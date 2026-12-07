@@ -49,6 +49,34 @@ export function parseAllowedSignupEmails(raw = process.env.ALLOWED_SIGNUP_EMAILS
   return set;
 }
 
+export const QUICK_LOGIN_DOMAIN = "@local.kasfolio";
+
+export function isQuickLoginEnabled(): boolean {
+  const flag = process.env.ALLOW_QUICK_LOGIN?.trim().toLowerCase();
+  if (flag === "false" || flag === "0") return false;
+  if (flag === "true" || flag === "1") return true;
+  return true;
+}
+
+export function parseAllowedQuickUsernames(raw = process.env.ALLOWED_QUICK_USERNAMES): Set<string> {
+  const set = new Set<string>();
+  if (!raw) return set;
+  for (const part of raw.split(",")) {
+    const u = part.trim().toLowerCase();
+    if (u) set.add(u);
+  }
+  return set;
+}
+
+export function isQuickLoginEmailAllowed(email: string): boolean {
+  if (!email.endsWith(QUICK_LOGIN_DOMAIN)) return false;
+  if (!isQuickLoginEnabled()) return false;
+  const allowlist = parseAllowedQuickUsernames();
+  if (allowlist.size === 0) return true;
+  const username = email.slice(0, -QUICK_LOGIN_DOMAIN.length);
+  return allowlist.has(username);
+}
+
 export function createAuth(db: DB, opts: { plugins?: BetterAuthPlugin[] } = {}) {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret && process.env.NODE_ENV === "production") {
@@ -76,9 +104,11 @@ export function createAuth(db: DB, opts: { plugins?: BetterAuthPlugin[] } = {}) 
       resetPasswordTokenExpiresIn: 60 * 60, // 1 jam (AC-04)
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
+        if (user.email.endsWith(QUICK_LOGIN_DOMAIN)) return;
         await sendEmail(resetPasswordEmail(user.email, user.name, url));
       },
       onExistingUserSignUp: async ({ user }) => {
+        if (user.email.endsWith(QUICK_LOGIN_DOMAIN)) return;
         await sendEmail(existingAccountEmail(user.email, user.name, `${baseUrl()}/login`));
       },
     },
@@ -87,6 +117,7 @@ export function createAuth(db: DB, opts: { plugins?: BetterAuthPlugin[] } = {}) 
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
+        if (user.email.endsWith(QUICK_LOGIN_DOMAIN)) return;
         await sendEmail(verificationEmail(user.email, user.name, url));
       },
     },
@@ -120,15 +151,22 @@ export function createAuth(db: DB, opts: { plugins?: BetterAuthPlugin[] } = {}) 
       // Batasi pendaftaran jika ALLOWED_SIGNUP_EMAILS diisi, dan kunci login 15 menit setelah 5x salah (AC-03).
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email") {
-          const allowed = parseAllowedSignupEmails();
-          if (allowed.size > 0) {
-            const email = String((ctx.body as { email?: string } | undefined)?.email ?? "").trim().toLowerCase();
-            if (!allowed.has(email)) {
+          const email = String((ctx.body as { email?: string } | undefined)?.email ?? "").trim().toLowerCase();
+          if (email.endsWith(QUICK_LOGIN_DOMAIN)) {
+            if (!isQuickLoginEmailAllowed(email)) {
               throw new APIError("FORBIDDEN", {
                 code: "SIGNUP_RESTRICTED",
-                message: "Pendaftaran saat ini khusus undangan.",
+                message: "Pendaftaran cepat untuk username ini tidak diizinkan.",
               });
             }
+            return;
+          }
+          const allowed = parseAllowedSignupEmails();
+          if (allowed.size > 0 && !allowed.has(email)) {
+            throw new APIError("FORBIDDEN", {
+              code: "SIGNUP_RESTRICTED",
+              message: "Pendaftaran saat ini khusus undangan.",
+            });
           }
           return;
         }

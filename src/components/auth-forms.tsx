@@ -41,6 +41,7 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(false);
   const [unverified, setUnverified] = useState<string | null>(null);
+  const [quickOpen, setQuickOpen] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,8 +71,9 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      {params.get("reset") === "ok" && <Alert tone="success">Password berhasil diganti. Silakan masuk.</Alert>}
+    <>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {params.get("reset") === "ok" && <Alert tone="success">Password berhasil diganti. Silakan masuk.</Alert>}
       {error && <Alert>{error}</Alert>}
       {unverified && (
         <button type="button" onClick={resend} className="text-sm text-primary underline">
@@ -149,10 +151,174 @@ export function LoginForm() {
         </svg>
         <span>Daftar Akun dengan Gmail / Email →</span>
       </Link>
-      <p className="text-center text-[11px] leading-relaxed text-muted">
-        Verifikasi email otomatis via Resend · siap untuk pengingat &amp; rekap bulanan.
-      </p>
-    </form>
+      <button
+        type="button"
+        onClick={() => setQuickOpen(true)}
+        className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-income/30 border-b-[3px] border-b-[#047857] bg-gradient-to-b from-[#10B981] to-income px-4 py-3 text-sm font-bold text-white shadow-[0_5px_16px_rgba(5,150,105,0.24)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(5,150,105,0.34)] active:translate-y-[2px] active:border-b-0"
+      >
+        <span>⚡</span>
+        <span>Masuk / Daftar Cepat Tanpa Email</span>
+      </button>
+        <p className="text-center text-[11px] leading-relaxed text-muted">
+          Pakai <b>Username</b> untuk langsung coba pribadi / bersama pasangan tanpa verifikasi email.
+        </p>
+      </form>
+      {quickOpen && <QuickUsernameModal defaultTab="login" onClose={() => setQuickOpen(false)} />}
+    </>
+  );
+}
+
+function QuickUsernameModal({ onClose, defaultTab = "login" }: { onClose: () => void; defaultTab?: "login" | "register" }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<"login" | "register">(defaultTab);
+  const [show, setShow] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const username = String(fd.get("username") ?? "").trim().toLowerCase();
+    const password = String(fd.get("password") ?? "");
+    const name = String(fd.get("name") ?? "").trim();
+
+    setError(null);
+    if (password.length < 8) {
+      const msg = "Password minimal 8 karakter (mis. 12345678).";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Periksa Password", message: msg });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/quick-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: tab, username, password, name }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      setLoading(false);
+      if (!res.ok || !data.ok) {
+        const msg = data.error || "Gagal memproses akses cepat.";
+        setError(msg);
+        notifyPopup({ tone: "error", title: tab === "login" ? "Login Cepat Gagal" : "Daftar Cepat Gagal", message: msg });
+        return;
+      }
+      onClose();
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setLoading(false);
+      const msg = "Koneksi bermasalah. Coba lagi.";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Gangguan Koneksi", message: msg });
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[3px] animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Akses cepat tanpa email"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-line bg-card p-5 shadow-2xl animate-sheet-up sm:p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3.5 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold text-text">⚡ Akses Tanpa Email</h2>
+            <p className="text-xs text-muted">Cukup pakai username &amp; password, langsung masuk</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="inline-flex size-8 items-center justify-center rounded-full bg-surface text-xs font-bold text-muted hover:bg-line hover:text-text"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("login");
+              setError(null);
+            }}
+            className={
+              tab === "login"
+                ? "rounded-xl bg-income py-2 text-xs font-bold text-white shadow-xs"
+                : "rounded-xl py-2 text-xs font-bold text-muted hover:text-text"
+            }
+          >
+            Masuk Username
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("register");
+              setError(null);
+            }}
+            className={
+              tab === "register"
+                ? "rounded-xl bg-income py-2 text-xs font-bold text-white shadow-xs"
+                : "rounded-xl py-2 text-xs font-bold text-muted hover:text-text"
+            }
+          >
+            Buat Akun Baru
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-3.5">
+          {error && <Alert>{error}</Alert>}
+          {tab === "register" && (
+            <Field label="Nama tampilan">
+              <input name="name" required maxLength={80} placeholder="Contoh: Desti atau Yudha" className={inputClass} />
+            </Field>
+          )}
+          <Field label="Username" hint="Huruf kecil & angka, tanpa spasi (mis. yudha atau desti)">
+            <input
+              name="username"
+              required
+              minLength={3}
+              maxLength={30}
+              autoCapitalize="none"
+              autoComplete="username"
+              placeholder="contoh: desti"
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Password" hint="Minimal 8 karakter">
+            <div className="relative">
+              <input
+                name="password"
+                type={show ? "text" : "password"}
+                required
+                minLength={8}
+                autoComplete={tab === "login" ? "current-password" : "new-password"}
+                placeholder="Minimal 8 karakter"
+                className={inputClass + " pr-16"}
+              />
+              <button
+                type="button"
+                onClick={() => setShow((v) => !v)}
+                className="absolute inset-y-0 right-3 text-xs font-bold text-primary"
+              >
+                {show ? "Sembunyi" : "Lihat"}
+              </button>
+            </div>
+          </Field>
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "Memproses..." : tab === "login" ? "→ Masuk Sekarang" : "✓ Buat Akun & Langsung Masuk"}
+          </Button>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -161,6 +327,7 @@ export function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -220,31 +387,46 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      {error && <Alert>{error}</Alert>}
-      <Field label="Nama">
-        <input name="name" required maxLength={80} autoComplete="name" className={inputClass} />
-      </Field>
-      <Field label="Email">
-        <input name="email" type="email" required autoComplete="email" className={inputClass} />
-      </Field>
-      <Field label="Password" hint="Minimal 8 karakter">
-        <input name="password" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
-      </Field>
-      <Field label="Ulangi password">
-        <input name="password2" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
-      </Field>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="agree" className="mt-1" />
-        <span>Saya setuju dengan syarat & ketentuan serta kebijakan privasi Kasfolio.</span>
-      </label>
-      <Button type="submit" disabled={loading} className="w-full">
-        {loading ? "Memproses..." : "Daftar"}
-      </Button>
-      <p className="text-center text-sm">
-        Sudah punya akun? <Link href="/login" className="text-primary">Masuk</Link>
-      </p>
-    </form>
+    <>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {error && <Alert>{error}</Alert>}
+        <Field label="Nama">
+          <input name="name" required maxLength={80} autoComplete="name" placeholder="Nama lengkap kamu" className={inputClass} />
+        </Field>
+        <Field label="Email">
+          <input name="email" type="email" required autoComplete="email" placeholder="nama@gmail.com" className={inputClass} />
+        </Field>
+        <Field label="Password" hint="Minimal 8 karakter">
+          <input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="Minimal 8 karakter" className={inputClass} />
+        </Field>
+        <Field label="Ulangi password">
+          <input name="password2" type="password" required minLength={8} autoComplete="new-password" placeholder="Ketik ulang password" className={inputClass} />
+        </Field>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" name="agree" className="mt-0.5 shrink-0" />
+          <span>Saya setuju dengan syarat &amp; ketentuan serta kebijakan privasi Kasfolio.</span>
+        </label>
+        <Button type="submit" disabled={loading} className="w-full py-3.5">
+          {loading ? "Memproses..." : "Daftar dengan Email"}
+        </Button>
+        <div className="relative py-0.5">
+          <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-line" /></div>
+          <div className="relative flex justify-center text-xs"><span className="bg-card px-3 font-medium text-muted">Atau langsung coba cepat</span></div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setQuickOpen(true)}
+          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-income/30 border-b-[3px] border-b-[#047857] bg-gradient-to-b from-[#10B981] to-income px-4 py-3 text-sm font-bold text-white shadow-[0_5px_16px_rgba(5,150,105,0.24)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(5,150,105,0.34)] active:translate-y-[2px] active:border-b-0"
+        >
+          <span>⚡</span>
+          <span>Daftar / Masuk Cepat Tanpa Email</span>
+        </button>
+        <p className="text-center text-sm text-muted">
+          Sudah punya akun? <Link href="/login" className="font-bold text-primary hover:underline">Masuk</Link>
+        </p>
+      </form>
+      {quickOpen && <QuickUsernameModal defaultTab="register" onClose={() => setQuickOpen(false)} />}
+    </>
   );
 }
 

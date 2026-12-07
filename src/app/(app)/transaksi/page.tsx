@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Alert, Card, Empty, Money, PageHeader, inputClass } from "@/components/ui";
+import { Alert, Card, Empty, Money, PageHeader, cx } from "@/components/ui";
+import { TxFilterBar } from "@/components/tx-filter-bar";
 import { TxList } from "@/components/tx-list";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
 import { listMemberships } from "@/server/access";
@@ -48,6 +49,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   if (sp.dari) exportParams.set("dari", sp.dari);
   if (sp.sampai) exportParams.set("sampai", sp.sampai);
   const exportHref = `/api/export/transaksi${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
+  const net = result ? result.totalIn - result.totalOut : 0;
 
   return (
     <div>
@@ -55,65 +57,77 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         title="Transaksi"
         action={
           <div className="flex items-center gap-2">
-            <a href={exportHref} className="rounded-xl border border-line bg-card px-3 py-2 text-sm font-medium hover:bg-line/50">
-              Ekspor CSV
+            <a
+              href={exportHref}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface px-3 py-2 text-xs font-bold text-text transition hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[1px] active:border-b sm:px-3.5 sm:text-sm"
+            >
+              <span>↓</span>
+              <span>CSV</span>
             </a>
-            <Link href="/transaksi/baru" className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white">+ Tambah</Link>
+            <Link
+              href="/transaksi/baru"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm"
+            >
+              <span>+</span>
+              <span>Catat</span>
+            </Link>
           </div>
         }
       />
-      {sp.pesan === "tersimpan" && <div className="mb-3"><Alert tone="success">Tersimpan.</Alert></div>}
-      {sp.pesan === "dihapus" && <div className="mb-3"><Alert tone="success">Dipindah ke Sampah. <Link href="/sampah" className="underline">Buka Sampah</Link></Alert></div>}
+      {sp.pesan === "tersimpan" && <div className="mb-3"><Alert tone="success">Transaksi berhasil tersimpan.</Alert></div>}
+      {sp.pesan === "dihapus" && <div className="mb-3"><Alert tone="success">Dipindah ke Sampah. <Link href="/sampah" className="font-bold underline">Buka Sampah</Link></Alert></div>}
 
       <WorkspaceTabs basePath="/transaksi" workspaces={memberships} selectedId={ws} />
 
-      <form className="mb-4 space-y-2" method="get">
-        {ws && <input type="hidden" name="ws" value={ws} />}
-        <input name="q" defaultValue={sp.q} placeholder="Cari deskripsi atau catatan..." className={inputClass} />
-        <details open={active && !sp.q}>
-          <summary className="cursor-pointer text-sm text-primary">Filter</summary>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <select name="wallet" defaultValue={sp.wallet ?? ""} className={inputClass}>
-              <option value="">Semua wallet</option>
-              {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}{w.archivedAt ? " (diarsip)" : ""}</option>)}
-            </select>
-            <select name="jenis" defaultValue={sp.jenis ?? ""} className={inputClass}>
-              <option value="">Semua jenis</option>
-              <option value="expense">Pengeluaran</option>
-              <option value="income">Pemasukan</option>
-              <option value="transfer">Transfer</option>
-              <option value="adjustment">Penyesuaian</option>
-              <option value="refund">Refund</option>
-            </select>
-            <select name="kategori" defaultValue={sp.kategori ?? ""} className={inputClass + " col-span-2"}>
-              <option value="">Semua kategori</option>
-              {cats.map((c) => (
-                <optgroup key={c.id} label={`${c.name} (${c.kind === "income" ? "masuk" : "keluar"})`}>
-                  <option value={c.id}>{c.name} (semua)</option>
-                  {c.children.map((k) => <option key={k.id} value={k.id}>— {k.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-            <label className="text-xs text-muted">Dari<input type="date" name="dari" defaultValue={sp.dari} className={inputClass} /></label>
-            <label className="text-xs text-muted">Sampai<input type="date" name="sampai" defaultValue={sp.sampai} className={inputClass} /></label>
-          </div>
-        </details>
-        <div className="flex gap-2">
-          <button className="rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_12px_rgba(10,104,244,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(10,104,244,0.34)] active:scale-95">Terapkan</button>
-          {active && <Link href={ws ? `/transaksi?ws=${ws}` : "/transaksi"} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-text transition hover:bg-line/50">Reset</Link>}
-        </div>
-      </form>
+      <TxFilterBar
+        ws={ws}
+        q={sp.q}
+        wallet={sp.wallet}
+        kategori={sp.kategori}
+        jenis={sp.jenis}
+        dari={sp.dari}
+        sampai={sp.sampai}
+        wallets={wallets.map((w) => ({ id: w.id, name: w.name, archivedAt: w.archivedAt }))}
+        categories={cats.map((c) => ({
+          id: c.id,
+          name: c.name,
+          kind: c.kind,
+          children: c.children.map((ch) => ({ id: ch.id, name: ch.name })),
+        }))}
+      />
 
       {error && <Alert>{error}</Alert>}
       {result && (
         <>
-          <Card className="mb-4 grid grid-cols-3 gap-2 text-center text-sm">
-            <div><div className="text-xs text-muted">Masuk</div><Money value={result.totalIn} className="font-semibold text-income" /></div>
-            <div><div className="text-xs text-muted">Keluar</div><Money value={result.totalOut} className="font-semibold text-expense" /></div>
-            <div><div className="text-xs text-muted">Jumlah</div><span className="font-semibold">{result.count}</span></div>
+          <Card className="mb-5 !p-3.5 sm:!p-4">
+            <div className="mb-2.5 flex items-center justify-between text-xs">
+              <span className="font-bold text-muted">Ringkasan Hasil Filter</span>
+              <span className="rounded-full bg-surface px-2.5 py-0.5 font-extrabold text-text">{result.count} transaksi</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="min-w-0 rounded-xl bg-[#ECFDF5]/70 px-2 py-2.5 sm:px-3.5">
+                <div className="text-[11px] font-semibold text-muted">Pemasukan</div>
+                <div className="mt-0.5 truncate text-[11px] font-extrabold text-income sm:text-base" data-amount>
+                  <Money value={result.totalIn} />
+                </div>
+              </div>
+              <div className="min-w-0 rounded-xl bg-[#FFF1F2]/70 px-2 py-2.5 sm:px-3.5">
+                <div className="text-[11px] font-semibold text-muted">Pengeluaran</div>
+                <div className="mt-0.5 truncate text-[11px] font-extrabold text-expense sm:text-base" data-amount>
+                  <Money value={result.totalOut} />
+                </div>
+              </div>
+              <div className="min-w-0 rounded-xl bg-surface px-2 py-2.5 sm:px-3.5">
+                <div className="text-[11px] font-semibold text-muted">Arus Bersih</div>
+                <div className={cx("mt-0.5 truncate text-[11px] font-extrabold sm:text-base", net >= 0 ? "text-income" : "text-expense")} data-amount>
+                  <Money value={net} sign />
+                </div>
+              </div>
+            </div>
           </Card>
+
           {result.items.length === 0 ? (
-            <Empty>{active ? "Tidak ada transaksi yang cocok dengan filter." : "Belum ada transaksi. Tekan + untuk mencatat."}</Empty>
+            <Empty>{active ? "Tidak ada transaksi yang cocok dengan filter ini." : "Belum ada transaksi. Tekan tombol + Catat untuk mulai mencatat."}</Empty>
           ) : (
             <TxList items={result.items} tz={tz} />
           )}

@@ -2,6 +2,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { payDebtAction, saveDebtAction, type ActionResult } from "@/app/actions";
 import { formatRupiah } from "@/lib/money";
+import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, cx, inputClass } from "./ui";
 import type { CategoryOption, WalletOption } from "./tx-form";
 
@@ -36,9 +37,12 @@ export function DebtForm({
       {state.error && !state.field && <Alert>{state.error}</Alert>}
       {!initial && workspaces.length > 1 && (
         <Field label="Buku" error={err("workspaceId")}>
-          <select name="workspaceId" className={inputClass} defaultValue={workspaces[0]?.id}>
-            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-          </select>
+          <ModernSelect
+            name="workspaceId"
+            title="Pilih buku"
+            defaultValue={workspaces[0]?.id}
+            options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
+          />
         </Field>
       )}
       {!initial && workspaces.length === 1 && <input type="hidden" name="workspaceId" value={workspaces[0].id} />}
@@ -96,15 +100,27 @@ export function PayDebtForm({
         <input name="amount" inputMode="decimal" required defaultValue={String(remaining)} className={inputClass} />
       </Field>
       <Field label={kind === "receivable" ? "Masuk ke wallet" : "Dibayar dari wallet"} error={err("walletId")}>
-        <select name="walletId" value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
-          {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-        </select>
+        <ModernSelect
+          name="walletId"
+          title="Pilih wallet"
+          value={walletId}
+          onChange={setWalletId}
+          options={wallets.map((w) => ({ value: w.id, label: w.name }))}
+        />
       </Field>
       <Field label="Kategori" error={err("categoryId")}>
-        <select name="categoryId" required defaultValue={defaultCat} key={walletId} className={inputClass}>
-          <option value="">Pilih kategori</option>
-          {cats.map((c) => <option key={c.id} value={c.id}>{c.parentName ? `${c.parentName} › ${c.name}` : c.name}</option>)}
-        </select>
+        <ModernSelect
+          name="categoryId"
+          title="Pilih kategori"
+          required
+          defaultValue={defaultCat}
+          key={walletId}
+          placeholder="Pilih kategori"
+          options={[
+            { value: "", label: "Pilih kategori" },
+            ...cats.map((c) => ({ value: c.id, label: c.parentName ? `${c.parentName} › ${c.name}` : c.name })),
+          ]}
+        />
       </Field>
       <Field label="Tanggal" error={err("date")}>
         <input type="date" name="date" required defaultValue={defaultDate} className={inputClass} />

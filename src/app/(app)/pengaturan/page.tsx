@@ -18,6 +18,9 @@ export default async function SettingsPage() {
   const { user, db } = await requireUser();
   const tz = await getUserTimezone(db, user.id);
   const initials = initialsOf(user.name || user.email);
+  const displayHandle = user.email.endsWith("@local.kasfolio")
+    ? `@${user.email.replace("@local.kasfolio", "")}`
+    : user.email;
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -31,7 +34,7 @@ export default async function SettingsPage() {
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-extrabold text-text">{user.name}</div>
-          <div className="truncate text-sm text-muted">{user.email}</div>
+          <div className="truncate text-sm text-muted">{displayHandle}</div>
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-income">
             ● Akun aktif &amp; terverifikasi
           </span>

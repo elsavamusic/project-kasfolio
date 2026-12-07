@@ -14,6 +14,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user } = await requireUser();
   const initials = initialsOf(user.name || user.email);
   const firstName = (user.name || user.email).split(" ")[0];
+  const displayHandle = user.email.endsWith("@local.kasfolio")
+    ? `@${user.email.replace("@local.kasfolio", "")}`
+    : user.email;
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl bg-bg md:grid md:grid-cols-[248px_1fr] md:gap-8 md:px-6">
@@ -54,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-bold text-text">{user.name}</div>
-            <div className="truncate text-[11px] text-muted">{user.email}</div>
+            <div className="truncate text-[11px] text-muted">{displayHandle}</div>
           </div>
         </Link>
 
@@ -67,7 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      <main className="animate-page-in px-4 pb-28 pt-5 md:px-0 md:pb-12 md:pt-7">
+      <main className="min-w-0 animate-page-in px-4 pb-28 pt-5 md:px-0 md:pb-12 md:pt-7">
         {children}
         <footer className="mt-10 border-t border-line pt-4 text-center text-xs text-muted md:hidden">
           Kasfolio · Developed by Yudha Maulana Wibisono

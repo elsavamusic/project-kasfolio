@@ -28,11 +28,18 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader
         title="Hutang piutang"
         back="/menu"
-        action={<Link href={`/hutang/baru${ws ? `?ws=${ws}` : ""}`} className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white">+ Catat</Link>}
+        action={
+          <Link
+            href={`/hutang/baru${ws ? `?ws=${ws}` : ""}`}
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm"
+          >
+            + Catat
+          </Link>
+        }
       />
       <WorkspaceTabs basePath="/hutang" workspaces={memberships} selectedId={ws} />
       <div className="grid grid-cols-2 gap-3">

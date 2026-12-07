@@ -12,7 +12,7 @@ export default async function BusinessListPage() {
   const biz = (await listMemberships(db, user.id)).filter((m) => m.type === "business");
   const wallets = await listWallets(db, user.id);
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="Usaha" back="/menu" />
       <p className="text-sm text-muted">
         Pisahkan uang usaha dari uang pribadi. Setiap usaha punya wallet, kategori, dan laporan laba rugi sendiri.

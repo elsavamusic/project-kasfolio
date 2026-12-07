@@ -6,7 +6,9 @@ import { readBcaPdfInBrowser } from "@/lib/bca-pdf-browser";
 import { bcaStatementToCsv, type BcaParseResult } from "@/lib/bca-statement";
 import type { ImportField } from "@/lib/import-parse";
 import type { PreviewResult, PreviewRow, RowStatus } from "@/server/imports";
+import { ModernSelect } from "./modern-select";
 import { Alert, Button, Card, Field, Money, cx, inputClass } from "./ui";
+import { notifyPopup } from "./validation-popup";
 
 type WalletOpt = { id: string; name: string; workspaceId: string };
 type CatOpt = { id: string; name: string; kind: "income" | "expense"; workspaceId: string; parentName?: string };
@@ -100,10 +102,20 @@ export function ImportWizard({
       setBcaResult(null);
       setNeedsPassword(res.needsPassword);
       setError(res.message);
+      notifyPopup({
+        tone: res.needsPassword ? "warn" : "error",
+        title: res.needsPassword ? "PDF Terkunci Password" : "Upload Mutasi Gagal",
+        message: res.message,
+      });
       return;
     }
     setNeedsPassword(false);
     setBcaResult(res.data);
+    notifyPopup({
+      tone: "success",
+      title: "Mutasi BCA Berhasil Dibaca!",
+      message: `${res.data.transactions.length} transaksi (${res.data.periodLabel ?? `${res.data.month}/${res.data.year}`}) terbaca dengan ${res.data.checksum.matched ? "total 100% cocok dengan ringkasan BCA" : "siap diperiksa"}.`,
+    });
   }
 
   async function onPdfChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -113,9 +125,17 @@ export function ImportWizard({
     setPdfPassword("");
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 15 * 1024 * 1024) return setError("File PDF terlalu besar (maksimal 15 MB).");
+    if (f.size > 15 * 1024 * 1024) {
+      const msg = "File PDF terlalu besar (maksimal 15 MB).";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Ukuran File Terlalu Besar", message: msg });
+      return;
+    }
     if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") {
-      return setError("Pilih file mutasi berformat .pdf dari myBCA / KlikBCA.");
+      const msg = "Format file salah. Pilih file mutasi berformat .pdf resmi dari myBCA / KlikBCA.";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Format File Tidak Didukung", message: msg });
+      return;
     }
     setPdfFile(f);
     await parseSelectedBcaPdf(f);
@@ -140,27 +160,72 @@ export function ImportWizard({
     setError(null);
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) return setError("File terlalu besar (maksimal 5 MB).");
-    if (/\.xlsx?$/i.test(f.name)) {
-      return setError("File Excel (.xlsx) belum didukung langsung. Di Excel pilih File → Save As → CSV (UTF-8), lalu upload file CSV-nya.");
+    if (f.size > 5 * 1024 * 1024) {
+      const msg = "File terlalu besar (maksimal 5 MB).";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Ukuran File Terlalu Besar", message: msg });
+      return;
     }
-    setFile({ name: f.name, text: await f.text() });
+    if (/\.xlsx?$/i.test(f.name)) {
+      const msg = "File Excel (.xlsx) belum didukung langsung. Di Excel pilih File → Save As → CSV (UTF-8), lalu upload file CSV-nya.";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Format Excel Belum Didukung", message: msg });
+      return;
+    }
+    if (!/\.(csv|txt)$/i.test(f.name) && !f.type.includes("csv") && !f.type.includes("text")) {
+      const msg = "Format file salah. Upload file mutasi berformat .csv (atau gunakan tab Mutasi BCA untuk file .pdf).";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "Format File Tidak Didukung", message: msg });
+      return;
+    }
+    const text = await f.text();
+    if (!text.trim() || text.includes("\u0000")) {
+      const msg = "Isi file CSV kosong atau tidak terbaca sebagai teks CSV yang valid.";
+      setError(msg);
+      notifyPopup({ tone: "error", title: "File CSV Tidak Valid", message: msg });
+      return;
+    }
+    setFile({ name: f.name, text });
   }
 
   const loadPreview = (csvOverride?: { name: string; text: string }, mapping?: PreviewResult["mapping"]) =>
     start(async () => {
       const target = csvOverride ?? file;
-      if (!target) return setError("Pilih file mutasi dulu.");
+      if (!target) {
+        const msg = "Pilih file mutasi dulu.";
+        setError(msg);
+        notifyPopup({ tone: "error", title: "Belum Ada File", message: msg });
+        return;
+      }
       if (csvOverride) setFile(csvOverride);
       setError(null);
       const r = await previewImportAction(walletId, target.text, mapping);
-      if (r.error || !r.data) return setError(r.error ?? "Gagal membaca file.");
+      if (r.error || !r.data) {
+        const msg = r.error ?? "Gagal membaca file mutasi. Pastikan format kolom sudah benar.";
+        setError(msg);
+        notifyPopup({ tone: "error", title: "Gagal Membaca Mutasi", message: msg });
+        return;
+      }
       setPreview(r.data);
       setRows(r.data.rows);
       setFilter("all");
       setLearn({});
       setCommitKey(crypto.randomUUID());
       setStep("preview");
+      if (r.data.problems.length > 0) {
+        notifyPopup({
+          tone: "warn",
+          title: "Kolom Perlu Dicocokkan",
+          message: "Format kolom file berbeda dari template standar. Cocokkan kolomnya terlebih dahulu.",
+        });
+      } else {
+        const dupCount = r.data.rows.filter((x) => x.status === "duplicate").length;
+        notifyPopup({
+          tone: "success",
+          title: "Pratinjau Mutasi Siap!",
+          message: `${r.data.rows.length} baris berhasil dimuat${dupCount > 0 ? ` (${dupCount} terdeteksi sudah pernah diimpor)` : ""}. Periksa lalu klik Simpan.`,
+        });
+      }
     });
 
   function proceedFromBcaPdf() {
@@ -248,8 +313,17 @@ export function ImportWizard({
         learnRules,
         idempotencyKey: commitKey ?? undefined,
       });
-      if (res.error) return setError(res.error);
+      if (res.error) {
+        setError(res.error);
+        notifyPopup({ tone: "error", title: "Gagal Menyimpan Mutasi", message: res.error });
+        return;
+      }
       setDone({ count: included.length });
+      notifyPopup({
+        tone: "success",
+        title: "Mutasi Berhasil Diimpor!",
+        message: `${included.length} transaksi sudah masuk ke wallet ${wallet?.name ?? ""} dan saldo langsung terbarui.`,
+      });
     });
 
   if (done) {
@@ -287,9 +361,9 @@ export function ImportWizard({
       {/* Visual 3-Step Stepper */}
       <ol className="grid grid-cols-3 gap-2">
         {[
-          { num: 1, title: "Sumber & Wallet" },
-          { num: 2, title: "Pratinjau & Kategori" },
-          { num: 3, title: "Simpan Bulk" },
+          { num: 1, title: "Pilih File", short: "Pilih File" },
+          { num: 2, title: "Pratinjau & Kategori", short: "Pratinjau" },
+          { num: 3, title: "Simpan Bulk", short: "Simpan" },
         ].map((s, i) => {
           const isActive = stepIndex === i;
           const isDone = stepIndex > i;
@@ -297,7 +371,7 @@ export function ImportWizard({
             <li
               key={s.num}
               className={cx(
-                "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-bold transition",
+                "flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center text-[11px] font-bold transition sm:flex-row sm:justify-start sm:gap-2 sm:px-3 sm:text-left sm:text-xs",
                 isActive
                   ? "border-primary bg-primary-soft text-primary"
                   : isDone
@@ -313,7 +387,8 @@ export function ImportWizard({
               >
                 {isDone ? "✓" : s.num}
               </span>
-              <span className="truncate">{s.title}</span>
+              <span className="sm:hidden">{s.short}</span>
+              <span className="hidden truncate sm:inline">{s.title}</span>
             </li>
           );
         })}
@@ -326,13 +401,12 @@ export function ImportWizard({
           {/* Pilihan Wallet Tujuan */}
           <Card className="space-y-3">
             <Field label="1. Pilih wallet tujuan impor" hint="Semua transaksi hasil impor akan masuk ke wallet ini">
-              <select value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
-                {wallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
+              <ModernSelect
+                title="Pilih wallet tujuan impor"
+                value={walletId}
+                onChange={setWalletId}
+                options={wallets.map((w) => ({ value: w.id, label: w.name }))}
+              />
             </Field>
           </Card>
 
@@ -678,30 +752,35 @@ export function ImportWizard({
                   {r.reasons.length > 0 && <div className="pl-8 text-xs text-muted">{r.reasons.join(" ")}</div>}
                   {r.status !== "error" || r.reasons.every((x) => x.startsWith("Jenis")) ? (
                     <div className="grid grid-cols-1 gap-2 pl-8 sm:grid-cols-2">
-                      <select
+                      <ModernSelect
+                        compact
+                        title="Pilih jenis transaksi"
+                        ariaLabel="Jenis"
                         value={r.type ?? ""}
-                        onChange={(e) => updateRow(i, { type: (e.target.value || null) as PreviewRow["type"] })}
-                        className={inputClass + " py-2 text-xs"}
-                        aria-label="Jenis"
-                      >
-                        <option value="">Pilih jenis?</option>
-                        <option value="expense">Pengeluaran</option>
-                        <option value="income">Pemasukan</option>
-                      </select>
-                      <select
+                        onChange={(v) => updateRow(i, { type: (v || null) as PreviewRow["type"] })}
+                        placeholder="Pilih jenis?"
+                        options={[
+                          { value: "", label: "Pilih jenis?" },
+                          { value: "expense", label: "Pengeluaran" },
+                          { value: "income", label: "Pemasukan" },
+                        ]}
+                      />
+                      <ModernSelect
+                        compact
+                        title="Pilih kategori transaksi"
+                        ariaLabel="Kategori"
                         value={r.categoryId ?? ""}
-                        onChange={(e) => updateRow(i, { categoryId: e.target.value || null }, true)}
-                        className={inputClass + " py-2 text-xs"}
-                        aria-label="Kategori"
+                        onChange={(v) => updateRow(i, { categoryId: v || null }, true)}
+                        placeholder="Pilih kategori?"
                         disabled={!r.type}
-                      >
-                        <option value="">Pilih kategori?</option>
-                        {rowCats.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.parentName ? `${c.parentName} › ${c.name}` : c.name}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "Pilih kategori?" },
+                          ...rowCats.map((c) => ({
+                            value: c.id,
+                            label: c.parentName ? `${c.parentName} › ${c.name}` : c.name,
+                          })),
+                        ]}
+                      />
                     </div>
                   ) : null}
                   {i in learn && r.categoryId && (
@@ -816,13 +895,15 @@ function MappingForm({
       <Alert tone="warn">Kolom file belum dikenali. Cocokkan kolom file dengan isian Kasfolio. {problems.join(" ")}</Alert>
       {header.map((h, i) => (
         <Field key={i} label={`Kolom "${h || `#${i + 1}`}"`}>
-          <select value={m[i] ?? "ignore"} onChange={(e) => setM({ ...m, [i]: e.target.value as ImportField })} className={inputClass}>
-            {(Object.keys(FIELD_LABEL) as ImportField[]).map((f) => (
-              <option key={f} value={f}>
-                {FIELD_LABEL[f]}
-              </option>
-            ))}
-          </select>
+          <ModernSelect
+            title={`Pemetaan kolom ${h || `#${i + 1}`}`}
+            value={m[i] ?? "ignore"}
+            onChange={(v) => setM({ ...m, [i]: v as ImportField })}
+            options={(Object.keys(FIELD_LABEL) as ImportField[]).map((f) => ({
+              value: f,
+              label: FIELD_LABEL[f],
+            }))}
+          />
         </Field>
       ))}
       <div className="flex gap-2.5">

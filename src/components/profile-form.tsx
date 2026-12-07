@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { updateProfileAction, type ActionResult } from "@/app/actions";
 import { authClient } from "@/lib/auth-client";
+import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, inputClass } from "./ui";
 
 const ZONES = [
@@ -12,17 +13,24 @@ const ZONES = [
 
 export function ProfileForm({ name, email, timezone }: { name: string; email: string; timezone: string }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(updateProfileAction, {});
+  const isQuickUser = email.endsWith("@local.kasfolio");
+  const displayId = isQuickUser ? `@${email.replace("@local.kasfolio", "")}` : email;
   return (
     <form action={action} className="space-y-4">
       <div className="font-bold text-text">Informasi Profil</div>
       {state.error && <Alert>{state.error}</Alert>}
       {state.message && <Alert tone="success">{state.message}</Alert>}
-      <Field label="Email"><input value={email} disabled className={inputClass + " opacity-70"} /></Field>
+      <Field label={isQuickUser ? "Username akses cepat" : "Email"}>
+        <input value={displayId} disabled className={inputClass + " opacity-70"} />
+      </Field>
       <Field label="Nama tampilan"><input name="name" defaultValue={name} required maxLength={80} className={inputClass} /></Field>
       <Field label="Zona waktu" hint="Menentukan batas 'hari ini' dan 'bulan ini' di laporan">
-        <select name="timezone" defaultValue={timezone} className={inputClass}>
-          {ZONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <ModernSelect
+          name="timezone"
+          title="Pilih zona waktu"
+          defaultValue={timezone}
+          options={ZONES.map(([v, l]) => ({ value: v, label: l }))}
+        />
       </Field>
       <Button type="submit" disabled={pending} className="w-full sm:w-auto">
         {pending ? "Menyimpan..." : "Simpan Profil"}

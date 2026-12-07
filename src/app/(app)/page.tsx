@@ -63,7 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="text-xs font-bold uppercase tracking-wider text-primary">
             Control Center · {monthName(d.month)} {d.year}
           </div>
-          <h1 className="mt-0.5 text-2xl font-extrabold text-text">Hai, {user.name.split(" ")[0]} 👋</h1>
+          <h1 className="mt-0.5 text-2xl font-extrabold text-text">Hai, {user.name.split(" ")[0]}</h1>
         </div>
         <HideToggle />
       </div>
@@ -89,34 +89,50 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      {/* Quick Shortcuts Strip — synchronized colors & flows */}
+      {/* Quick Shortcuts Strip — synchronized colors & crisp SVG icons */}
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <Link
           href="/transaksi/baru?jenis=expense"
-          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:scale-[0.98]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:translate-y-[1px]"
         >
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-base font-extrabold text-expense">↗</span>
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-expense">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M7 17 17 7" /><path d="M7 7h10v10" />
+            </svg>
+          </span>
           <span>Pengeluaran</span>
         </Link>
         <Link
           href="/transaksi/baru?jenis=income"
-          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-income/40 hover:bg-[#ECFDF5]/60 active:scale-[0.98]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-income/40 hover:bg-[#ECFDF5]/60 active:translate-y-[1px]"
         >
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-base font-extrabold text-income">↙</span>
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-income">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M17 7 7 17" /><path d="M17 17H7V7" />
+            </svg>
+          </span>
           <span>Pemasukan</span>
         </Link>
         <Link
           href="/transaksi/baru?jenis=transfer"
-          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-primary/40 hover:bg-primary-soft/60 active:scale-[0.98]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary-soft/60 active:translate-y-[1px]"
         >
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-base font-extrabold text-primary">⇄</span>
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />
+            </svg>
+          </span>
           <span>Transfer</span>
         </Link>
         <a
           href={`/api/export/transaksi${qs}`}
-          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-primary/40 hover:bg-surface active:scale-[0.98]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface active:translate-y-[1px]"
         >
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface text-base font-extrabold text-text">↓</span>
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+          </span>
           <span>Backup CSV</span>
         </a>
       </div>

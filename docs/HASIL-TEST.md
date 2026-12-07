@@ -2,22 +2,26 @@
 
 > Pengerasan produksi Neon + Vercel: 7 Desember 2026 (bagian atas). Fase 2 bagian A: 6 Desember 2026. Fase 1: 3 Desember 2026.
 
-## Pengerasan Produksi Neon + Vercel & Fitur Harian (7 Desember 2026)
+## Pengerasan Produksi, UI/UX Modern, Impor BCA PDF & Audit Menyeluruh (7 Desember 2026)
 
 | Jenis test | Jumlah | Hasil |
 |---|---|---|
-| Test otomatis (`npm test`) di PGlite: 183 lama + 2 baru (ekspor CSV + `ALLOWED_SIGNUP_EMAILS`) | 185 | **185 lulus, 0 gagal** |
+| Test otomatis (`npm test`) di PGlite (185 inti + 6 BCA PDF & validasi format) | 191 | **191 lulus, 0 gagal** |
+| Simulasi e-Statement BCA 8 halaman asli (positif + upload ulang + undo + non-BCA) | 85 transaksi | **100% cocok (selisih Rp0, 85/85 duplikat terdeteksi)** |
 | Type check (`npm run typecheck`) | — | Bersih, 0 error |
-| Lint (`npm run lint`) | — | Bersih, 0 error |
-| Build production (`npm run build`, Next.js 16.5.0 Turbopack + `proxy.ts`) | 23 route | Berhasil |
+| Lint (`npm run lint`) | — | Bersih, 0 error, 0 warning |
+| Build production (`npm run build`, Next.js 16.5.0 Turbopack + `proxy.ts`) | 24 route | Berhasil |
+| Audit UI Browser Desktop (`1280×800`) & Mobile (`393×852`) | Semua menu | 0 console error, 0 horizontal overflow |
 
-### Yang disempurnakan untuk deploy gratis Neon + Vercel (`kasfolio.elsava.web.id`)
+### Yang disempurnakan untuk pemakaian harian individu, pasangan & UMKM
 
 - **Database Neon + Fluid Compute (`src/db/client.ts`, `scripts/migrate.ts`, `drizzle.config.ts`)**: dukungan `DATABASE_URL_POOLED` / `DATABASE_URL_UNPOOLED`, `attachDatabasePool` (`@vercel/functions`), timeout pool aman, dan penanganan error idle disconnect saat Neon Free sleep.
-- **Auth & keamanan pemakaian pribadi (`src/server/auth-config.ts`, `src/proxy.ts`, `next.config.ts`)**: `ALLOWED_SIGNUP_EMAILS` untuk mengunci pendaftaran hanya bagi email pribadi, `BETTER_AUTH_TRUSTED_ORIGINS` + dukungan otomatis Vercel Preview, Next.js 16 `proxy.ts`, serta security headers HTTP.
+- **Auth Email + Akses Cepat Username Tanpa Email (`src/server/auth-config.ts`, `src/app/api/auth/quick-access/route.ts`, `src/proxy.ts`, `next.config.ts`)**: login & daftar cepat via Username (terkunci opsional lewat `ALLOW_QUICK_LOGIN` & `ALLOWED_QUICK_USERNAMES`), `ALLOWED_SIGNUP_EMAILS`, `BETTER_AUTH_TRUSTED_ORIGINS`, Next.js 16 `proxy.ts`, dan security headers HTTP.
+- **UI/UX Modern Web & Android/iPhone**: tema pure-white fintech ala Pintu (`Plus Jakarta Sans`), tombol 3D taktil, komponen **`ModernSelect`** kustom pengganti dropdown bawaan OS di seluruh aplikasi, **Filter Transaksi modern** (pencarian + quick chips jenis + preset periode + active chips), ikon SVG seragam bebas anomali, **Popup Validasi & Notifikasi Upload 3D**, serta **Panduan Praktek Interaktif** di tengah layar.
+- **Dashboard Interaktif & Indikator Arus Kas Sehat 50/30/20**: Barometer kesehatan kas animasi + panduan batas aman pengeluaran (`<=70%`), target tabungan (`>=20%`), batas belanja harian sehat, serta **Simulasi Gaji** interaktif.
+- **Impor Mutasi BCA (PDF) 100% Client-Side + Bulk CSV**: pembacaan PDF langsung di browser (`unpdf`), validasi ketat format BCA (menolak bank lain/invoice/scan kosong), verifikasi checksum otomatis terhadap ringkasan BCA, deteksi top-up/ATM/transfer sendiri, penanganan transaksi identik sah di hari yang sama (`(#2)`), serta notifikasi popup berhasil/gagal.
 - **Operasional & pemulihan (`vercel.json`, `/api/health`, `/api/cron/reconcile`, `error.tsx`, `global-error.tsx`)**: region Singapore (`sin1`), health check DB, cron rekonsiliasi harian jam 03:00 WIB, dan halaman error boundary berbahasa Indonesia.
-- **Pemakaian harian**: navigasi bulan di Beranda (`/?bulan=YYYY-MM`) dan **Ekspor / Backup CSV** aman anti formula-injection (`/api/export/transaksi`, tersedia di halaman Transaksi & Pengaturan).
-- **CI & Dokumentasi**: `.github/workflows/ci.yml`, template Issue/PR, dan rancangan lengkap [DEPLOY-VERCEL-DOMAIN.md](DEPLOY-VERCEL-DOMAIN.md).
+- **CI & Dokumentasi**: `.github/workflows/ci.yml`, template Issue/PR, [DEPLOY-VERCEL-DOMAIN.md](DEPLOY-VERCEL-DOMAIN.md), [EMAIL-AUTOMATION-PLAN.md](EMAIL-AUTOMATION-PLAN.md), dan [MULTI-USER-GOALS-PLAN.md](MULTI-USER-GOALS-PLAN.md).
 
 ---
 

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
+import { ModernSelect } from "./modern-select";
 import { Alert, Field, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
 
@@ -197,9 +198,13 @@ export function TxForm({
       {mode === "transfer" ? (
         <>
           <Field label="Dari wallet" error={err("fromWalletId")}>
-            <select name="fromWalletId" value={fromId} onChange={(e) => setFromId(e.target.value)} className={inputClass}>
-              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
-            </select>
+            <ModernSelect
+              name="fromWalletId"
+              title="Pilih wallet asal"
+              value={fromId}
+              onChange={setFromId}
+              options={wallets.map((w) => ({ value: w.id, label: label(w) }))}
+            />
           </Field>
           <div className="flex justify-center -my-1">
             <button
@@ -214,17 +219,28 @@ export function TxForm({
             </button>
           </div>
           <Field label="Ke wallet" error={err("toWalletId")}>
-            <select name="toWalletId" value={toId} onChange={(e) => setToId(e.target.value)} className={inputClass}>
-              <option value="">Pilih wallet tujuan</option>
-              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
-            </select>
+            <ModernSelect
+              name="toWalletId"
+              title="Pilih wallet tujuan"
+              value={toId}
+              onChange={setToId}
+              placeholder="Pilih wallet tujuan"
+              options={[
+                { value: "", label: "Pilih wallet tujuan" },
+                ...wallets.map((w) => ({ value: w.id, label: label(w) })),
+              ]}
+            />
           </Field>
           <input type="hidden" name="kind" value={effectiveKind} />
           {kindOptions && (
             <Field label="Jenis transfer pribadi ↔ usaha" error={err("kind")} hint="Menentukan bagaimana uang ini dicatat di laporan usaha">
-              <select value={effectiveKind} onChange={(e) => setKind(e.target.value)} className={inputClass} aria-label="Jenis transfer">
-                {kindOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              <ModernSelect
+                title="Jenis transfer"
+                ariaLabel="Jenis transfer"
+                value={effectiveKind}
+                onChange={setKind}
+                options={kindOptions.map(([v, l]) => ({ value: v, label: l }))}
+              />
             </Field>
           )}
           <Field label="Biaya admin (opsional)" error={err("fee")} hint="Dicatat sebagai pengeluaran terpisah di wallet asal">
@@ -234,17 +250,30 @@ export function TxForm({
       ) : (
         <>
           <Field label="Wallet" error={err("walletId")}>
-            <select name="walletId" value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
-              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
-            </select>
+            <ModernSelect
+              name="walletId"
+              title="Pilih wallet"
+              value={walletId}
+              onChange={setWalletId}
+              options={wallets.map((w) => ({ value: w.id, label: label(w) }))}
+            />
           </Field>
           <Field label="Kategori" error={err("categoryId")}>
-            <select name="categoryId" value={selectedCat} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} required>
-              <option value="">Pilih kategori</option>
-              {cats.map((c) => (
-                <option key={c.id} value={c.id}>{c.parentName ? `${c.parentName} › ${c.name}` : c.name}</option>
-              ))}
-            </select>
+            <ModernSelect
+              name="categoryId"
+              title="Pilih kategori"
+              value={selectedCat}
+              onChange={setCategoryId}
+              placeholder="Pilih kategori"
+              required
+              options={[
+                { value: "", label: "Pilih kategori" },
+                ...cats.map((c) => ({
+                  value: c.id,
+                  label: c.parentName ? `${c.parentName} › ${c.name}` : c.name,
+                })),
+              ]}
+            />
           </Field>
         </>
       )}
