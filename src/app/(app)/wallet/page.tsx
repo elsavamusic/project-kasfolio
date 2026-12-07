@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
 import { MiniTutorial } from "@/components/mini-tutorial";
-import { Alert, Card, Empty, Money, PageHeader, WALLET_TYPE_LABEL, cx } from "@/components/ui";
+import { Alert, Card, Empty, PageHeader, WALLET_TYPE_LABEL } from "@/components/ui";
 import { WalletGuideButton, WalletHeroActions } from "@/components/wallet-guide-actions";
 import { requireUser } from "@/server/auth";
 import { listWallets } from "@/server/wallets";
@@ -107,8 +108,8 @@ export default async function WalletsPage() {
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
               Total Saldo Seluruh Wallet
             </div>
-            <div className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl" data-amount>
-              <Money value={grandTotal} />
+            <div className="mt-1.5 text-3xl font-extrabold tracking-tight sm:text-4xl" data-amount>
+              <AnimatedCurrency value={grandTotal} type="balance" />
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 font-bold text-text">
@@ -161,7 +162,7 @@ export default async function WalletsPage() {
                     <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-muted">{list.length}</span>
                   </div>
                   <div className="text-xs font-bold text-muted" data-amount>
-                    Subtotal: <Money value={wsSubtotal} className="font-extrabold text-[#0F172A]" />
+                    Subtotal: <AnimatedCurrency value={wsSubtotal} type="balance" className="font-extrabold" />
                   </div>
                 </div>
 
@@ -197,8 +198,8 @@ export default async function WalletsPage() {
                           </div>
 
                           <div className="shrink-0 text-right" data-amount>
-                            <div className={cx("text-lg font-extrabold tracking-tight", w.balance < 0 ? "text-expense" : "text-[#0F172A]")}>
-                              <Money value={w.balance} />
+                            <div className="text-lg font-extrabold tracking-tight">
+                              <AnimatedCurrency value={w.balance} type="balance" />
                             </div>
                             {w.includeInTotal && sharePct > 0 && (
                               <div className="text-[11px] font-semibold text-muted">{sharePct}% dari total</div>
@@ -264,7 +265,7 @@ export default async function WalletsPage() {
                     <div className="font-bold text-text">{w.name}</div>
                     <div className="text-xs text-muted">{WALLET_TYPE_LABEL[w.walletType]} · Diarsipkan</div>
                   </div>
-                  <Money value={w.balance} className="font-bold text-muted" />
+                  <FinancialAmount value={w.balance} type="neutral" className="font-bold" />
                 </Link>
               </li>
             ))}

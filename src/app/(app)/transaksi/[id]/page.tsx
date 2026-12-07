@@ -4,7 +4,7 @@ import { deleteTransactionAction, restoreTransactionAction } from "@/app/actions
 import { ConfirmButton } from "@/components/confirm-button";
 import { RefundForm } from "@/components/refund-form";
 import { TxForm } from "@/components/tx-form";
-import { Alert, Card, Money, PageHeader, TX_TYPE_LABEL } from "@/components/ui";
+import { Alert, Card, Money, PageHeader, TX_TYPE_LABEL, TxAmount } from "@/components/ui";
 import { formatDateId, toLocalDateString, toLocalTimeString } from "@/lib/dates";
 import { requireUser } from "@/server/auth";
 import { AppError } from "@/server/errors";
@@ -82,7 +82,7 @@ export default async function TxDetailPage({ params, searchParams }: { params: P
         />
       ) : (
         <Card className="space-y-1">
-          <div className="text-2xl font-bold"><Money value={tx.amount * tx.direction} sign /></div>
+          <div className="text-2xl font-bold"><TxAmount type={tx.type} signed={tx.amount * tx.direction} /></div>
           <div className="text-sm text-muted">{formatDateId(tx.occurredAt, tz)} · {toLocalTimeString(tx.occurredAt, tz)}</div>
           {tx.description && <div>{tx.description}</div>}
           {transfer && transfer.transferKind !== "regular" && <div className="text-sm text-muted">{TRANSFER_KIND_LABEL[transfer.transferKind]}</div>}

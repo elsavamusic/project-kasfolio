@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { getFinancialColor } from "@/lib/financial-colors";
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
@@ -540,14 +541,22 @@ export function TxForm({
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs" data-amount>
                       <span className="font-semibold text-muted">
                         Saldo saat ini:{" "}
-                        <b className={cx("font-extrabold", wallet.balance < 0 ? "text-expense" : "text-[#0F172A]")}>
+                        <b className={cx("font-extrabold", getFinancialColor("balance", wallet.balance).text)}>
                           {formatRupiah(wallet.balance)}
                         </b>
                       </span>
                       {!isEdit && numericAmount > 0 && (
                         <span className="font-bold text-text">
                           Setelah simpan:{" "}
-                          <b className={cx("font-extrabold", mode === "income" ? "text-income" : "text-expense")}>
+                          <b
+                            className={cx(
+                              "font-extrabold",
+                              getFinancialColor(
+                                "balance",
+                                mode === "income" ? wallet.balance + numericAmount : wallet.balance - numericAmount,
+                              ).text,
+                            )}
+                          >
                             {formatRupiah(
                               mode === "income" ? wallet.balance + numericAmount : wallet.balance - numericAmount,
                             )}

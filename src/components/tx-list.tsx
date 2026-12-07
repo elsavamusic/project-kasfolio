@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { formatDateId, toLocalDateString, toLocalTimeString } from "@/lib/dates";
 import type { TxListItem } from "@/server/transactions";
-import { Dot, Money, TX_TYPE_LABEL, TxAmount } from "./ui";
+import { FinancialAmount } from "./financial-amount";
+import { Dot, TX_TYPE_LABEL, TxAmount } from "./ui";
 
 /** Daftar transaksi dikelompokkan per tanggal dengan total harian. */
 export function TxList({ items, tz, groupByDate = true }: { items: TxListItem[]; tz: string; groupByDate?: boolean }) {
@@ -19,7 +20,7 @@ export function TxList({ items, tz, groupByDate = true }: { items: TxListItem[];
             {groupByDate && (
               <div className="mb-1 flex justify-between px-1 text-xs font-medium text-muted">
                 <span>{formatDateId(rows[0].occurredAt, tz)}</span>
-                <Money value={dayTotal} sign />
+                <FinancialAmount value={dayTotal} type="balance" sign className="font-bold" />
               </div>
             )}
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
@@ -32,9 +33,9 @@ export function TxList({ items, tz, groupByDate = true }: { items: TxListItem[];
                   <li key={r.id}>
                     <Link href={`/transaksi/${r.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-surface">
                       {r.transferId ? (
-                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xs font-extrabold text-primary">⇄</span>
+                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-extrabold text-transfer">⇄</span>
                       ) : r.type === "refund" ? (
-                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#F5F3FF] text-xs font-extrabold text-[#7C3AED]">↩</span>
+                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-surface text-xs font-extrabold text-neutral">↩</span>
                       ) : r.type === "adjustment" ? (
                         <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-surface text-xs font-extrabold text-muted">≈</span>
                       ) : (

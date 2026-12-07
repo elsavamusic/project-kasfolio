@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { archiveWalletAction, deleteWalletAction } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
 import { ChevronDownIcon, EditIcon, PlusIcon, SparklesIcon, TrashIcon, WalletIcon } from "@/components/icons";
 import { TxList } from "@/components/tx-list";
-import { Alert, Card, Empty, Money, PageHeader, WALLET_TYPE_LABEL, cx } from "@/components/ui";
+import { Alert, Card, Empty, PageHeader, WALLET_TYPE_LABEL, cx } from "@/components/ui";
 import { WalletDetailQuickActions } from "@/components/wallet-detail-actions";
 import { AdjustForm, WalletForm } from "@/components/wallet-forms";
 import { formatDateId } from "@/lib/dates";
@@ -63,13 +64,10 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
                 Saldo Saat Ini
               </div>
               <div
-                className={cx(
-                  "mt-0.5 text-3xl font-extrabold tracking-tight sm:text-4xl",
-                  balance < 0 ? "text-expense" : "text-[#0F172A]",
-                )}
+                className="mt-0.5 text-3xl font-extrabold tracking-tight sm:text-4xl"
                 data-amount
               >
-                <Money value={balance} />
+                <AnimatedCurrency value={balance} type="balance" />
               </div>
             </div>
           </div>
@@ -97,8 +95,8 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
           <div className="rounded-2xl border border-line bg-white/90 px-3.5 py-2.5">
             <div className="text-[11px] font-semibold text-muted">Saldo Awal Tercatat</div>
             <div className="mt-0.5 flex items-baseline justify-between gap-2">
-              <span className="text-sm font-extrabold text-[#0F172A]" data-amount>
-                <Money value={wallet.openingBalance} />
+              <span className="text-sm font-extrabold" data-amount>
+                <FinancialAmount value={wallet.openingBalance} type="balance" />
               </span>
               <span className="text-[11px] font-medium text-muted">
                 per {formatDateId(new Date(`${wallet.openingDate}T00:00:00Z`), "UTC")}

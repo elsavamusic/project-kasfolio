@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Alert, Card, Money, WALLET_TYPE_LABEL, cx } from "@/components/ui";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
+import { Alert, Card, WALLET_TYPE_LABEL, cx } from "@/components/ui";
 import { HideAmounts, HideToggle } from "@/components/hide-amounts";
 import { VerifiedBadge } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
@@ -11,6 +12,7 @@ import {
   RecentTransactionsPanel,
 } from "@/components/dashboard-interactive";
 import { currentMonth, monthName } from "@/lib/dates";
+import { getFinancialColor } from "@/lib/financial-colors";
 import { requireUser } from "@/server/auth";
 import { getDashboard } from "@/server/dashboard";
 
@@ -176,15 +178,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <div className="text-[13px] font-semibold text-muted">
               Total Saldo{sel ? ` · ${sel.name}` : d.workspaces.length > 1 ? " · Semua Buku" : ""}
             </div>
-            <div className="mt-1 text-3xl font-extrabold tracking-tight text-text sm:text-4xl" data-amount>
-              <Money value={d.totalBalance} />
+            <div className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl" data-amount>
+              <AnimatedCurrency value={d.totalBalance} type="balance" />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <span className="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-text">
                 {d.wallets.length} wallet aktif
               </span>
               {savingRate !== null && (
-                <span className={cx("rounded-full px-2.5 py-0.5 font-semibold", savingRate >= 0 ? "bg-income/10 text-income" : "bg-expense/10 text-expense")}>
+                <span
+                  className={cx(
+                    "rounded-full px-2.5 py-0.5 font-semibold",
+                    getFinancialColor("balance", savingRate).softBg,
+                    getFinancialColor("balance", savingRate).text,
+                  )}
+                >
                   Rasio simpan {savingRate}%
                 </span>
               )}
@@ -209,27 +217,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
           <Link href={`/transaksi?jenis=income${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-income/40">
             <div className="text-[13px] font-medium text-muted">Pemasukan · {monthName(d.month)}</div>
-            <div className="mt-1 text-xl font-bold text-income" data-amount>
-              <Money value={d.income} />
+            <div className="mt-1 text-xl font-bold" data-amount>
+              <AnimatedCurrency value={d.income} type="income" />
             </div>
             <div className="mt-1 text-xs font-medium text-muted">{incDelta ?? "Lihat rincian →"}</div>
           </Link>
 
           <Link href={`/transaksi?jenis=expense${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-expense/40">
             <div className="text-[13px] font-medium text-muted">Pengeluaran · {monthName(d.month)}</div>
-            <div className="mt-1 text-xl font-bold text-expense" data-amount>
-              <Money value={d.expense} />
+            <div className="mt-1 text-xl font-bold" data-amount>
+              <AnimatedCurrency value={d.expense} type="expense" />
             </div>
             <div className="mt-1 text-xs font-medium text-muted">{expDelta ?? "Lihat rincian →"}</div>
           </Link>
 
           <div className="rounded-xl bg-surface p-3.5">
             <div className="text-[13px] font-medium text-muted">Arus Kas Bersih</div>
-            <div className={cx("mt-1 text-xl font-bold", d.net >= 0 ? "text-income" : "text-expense")} data-amount>
-              <Money value={d.net} sign />
+            <div className="mt-1 text-xl font-bold" data-amount>
+              <AnimatedCurrency value={d.net} type="balance" sign />
             </div>
             <div className="mt-1 text-xs font-medium text-muted">
-              {d.net >= 0 ? "Surplus bulan ini" : "Defisit bulan ini"}
+              {d.net > 0 ? "Surplus bulan ini" : d.net < 0 ? "Defisit bulan ini" : "Seimbang bulan ini"}
             </div>
           </div>
         </div>
@@ -240,11 +248,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Card className="mb-4 space-y-1 text-sm">
           <div className="flex justify-between">
             <span className="text-muted">Transfer masuk dari buku lain</span>
-            <span data-amount><Money value={d.transferIn} /></span>
+            <span data-amount><FinancialAmount value={d.transferIn} type="transfer" className="font-bold" /></span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted">Transfer keluar ke buku lain</span>
-            <span data-amount><Money value={d.transferOut} /></span>
+            <span data-amount><FinancialAmount value={d.transferOut} type="transfer" className="font-bold" /></span>
           </div>
           <p className="text-xs text-muted">Bukan pemasukan/pengeluaran, hanya perpindahan uang antar buku kamu.</p>
         </Card>
@@ -269,8 +277,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <div>
                 <div className="font-semibold">Hutang &amp; Piutang Berjalan</div>
                 <div className="mt-0.5 text-xs text-muted" data-amount>
-                  Piutang: <Money value={d.debts.receivable} className="font-medium text-income" /> · Hutang:{" "}
-                  <Money value={d.debts.payable} className="font-medium text-expense" />
+                  Piutang: <FinancialAmount value={d.debts.receivable} type="income" className="font-semibold" /> · Hutang:{" "}
+                  <FinancialAmount value={d.debts.payable} type="expense" className="font-semibold" />
                 </div>
               </div>
               <span className="text-primary">→</span>
@@ -325,8 +333,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                             </div>
                           </div>
                         </div>
-                        <span className={cx("shrink-0 text-sm font-semibold", w.balance < 0 && "text-expense")} data-amount>
-                          <Money value={w.balance} />
+                        <span className="shrink-0 text-sm font-bold" data-amount>
+                          <AnimatedCurrency value={w.balance} type="balance" />
                         </span>
                       </div>
                       <div className="mt-1.5 h-1.5 rounded-full bg-line">

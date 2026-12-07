@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
-import { Card, Empty, Money, PageHeader, cx } from "@/components/ui";
+import { Card, Empty, PageHeader, cx } from "@/components/ui";
 import { listMemberships } from "@/server/access";
 import { requireUser } from "@/server/auth";
 import { DEBT_STATUS_LABEL, listDebts } from "@/server/debts";
@@ -46,13 +47,13 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
         <Link href={q({ jenis: undefined })}>
           <Card className={cx(kind === "receivable" && "border-primary")}>
             <div className="text-xs text-muted">Piutang (orang berhutang ke kamu)</div>
-            <Money value={sum("receivable")} className="font-bold text-income" />
+            <AnimatedCurrency value={sum("receivable")} type={sum("receivable") > 0 ? "income" : "neutral"} className="font-bold" />
           </Card>
         </Link>
         <Link href={q({ jenis: "hutang" })}>
           <Card className={cx(kind === "payable" && "border-primary")}>
             <div className="text-xs text-muted">Hutang (kamu berhutang)</div>
-            <Money value={sum("payable")} className="font-bold text-expense" />
+            <AnimatedCurrency value={sum("payable")} type={sum("payable") > 0 ? "expense" : "neutral"} className="font-bold" />
           </Card>
         </Link>
       </div>
@@ -73,8 +74,12 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
                   </div>
                 </div>
                 <div className="text-right">
-                  <Money value={d.remaining} className="font-semibold" />
-                  {d.paid > 0 && <div className="text-xs text-muted">dari <Money value={d.amount} /></div>}
+                  <FinancialAmount
+                    value={d.remaining}
+                    type={d.remaining === 0 ? "neutral" : d.kind === "receivable" ? "income" : "expense"}
+                    className="font-bold"
+                  />
+                  {d.paid > 0 && <div className="text-xs text-muted">dari <FinancialAmount value={d.amount} type="neutral" /></div>}
                 </div>
               </Link>
             </li>

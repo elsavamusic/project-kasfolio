@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/money";
 import { formatDateId, toLocalTimeString } from "@/lib/dates";
-import { Card, Dot, Empty, Money, TX_TYPE_LABEL, TxAmount, cx } from "./ui";
+import { financialColors, getFinancialColor } from "@/lib/financial-colors";
+import { AnimatedCurrency, FinancialAmount } from "./financial-amount";
+import { Card, Dot, Empty, TX_TYPE_LABEL, TxAmount, cx } from "./ui";
 
 export type TrendPoint = {
   year: number;
@@ -105,29 +107,29 @@ export function FinancialBarometer({
     activeIncome <= 0 && expense <= 0
       ? {
           label: "Belum ada data",
-          tone: "bg-surface text-muted",
-          color: "#64748B",
-          hint: "Atur target gaji bulanan di bawah, atau upload Mutasi BCA / catat transaksi pertamamu.",
+          tone: "bg-surface text-neutral",
+          color: financialColors.neutral.hex,
+          hint: "Atur target gaji bulanan di Menu, atau upload Mutasi BCA / catat transaksi pertamamu.",
         }
       : rawSavePct >= 30
         ? {
             label: "Sangat Sehat",
             tone: "bg-[#ECFDF5] text-income",
-            color: "#059669",
+            color: financialColors.green.hex,
             hint: "Surplus kuat (>=30%)! Ruang tabungan, dana darurat, dan modal usaha sangat aman.",
           }
         : rawSavePct >= 20
           ? {
               label: "Sehat & Ideal",
               tone: "bg-[#ECFDF5] text-income",
-              color: "#059669",
+              color: financialColors.green.hex,
               hint: "Sesuai standar sehat (nabung >=20% & pengeluaran <=80%). Pertahankan disiplin ini!",
             }
           : rawSavePct >= 10
             ? {
                 label: "Cukup Stabil",
-                tone: "bg-primary-soft text-primary",
-                color: "#0A68F4",
+                tone: "bg-[#EFF6FF] text-transfer",
+                color: financialColors.blue.hex,
                 hint: "Arus kas masih positif, namun porsi tabungan masih di bawah target ideal 20%.",
               }
             : rawSavePct >= 0
@@ -140,7 +142,7 @@ export function FinancialBarometer({
               : {
                   label: "Defisit · Perlu Rem",
                   tone: "bg-[#FEF2F2] text-expense",
-                  color: "#E11D48",
+                  color: financialColors.red.hex,
                   hint: "Pengeluaran lebih besar dari pemasukan bulan ini. Segera cek pos pengeluaran terbesar.",
                 };
 
@@ -169,10 +171,10 @@ export function FinancialBarometer({
             <svg viewBox="0 0 200 118" className="h-[126px] w-[216px]" role="img" aria-label={`Barometer kesehatan kas: ${status.label}`}>
               <defs>
                 <linearGradient id="kasfolioGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#E11D48" />
+                  <stop offset="0%" stopColor={financialColors.red.hex} />
                   <stop offset="38%" stopColor="#F59E0B" />
-                  <stop offset="70%" stopColor="#0A68F4" />
-                  <stop offset="100%" stopColor="#059669" />
+                  <stop offset="70%" stopColor={financialColors.blue.hex} />
+                  <stop offset="100%" stopColor={financialColors.green.hex} />
                 </linearGradient>
               </defs>
 
@@ -232,7 +234,12 @@ export function FinancialBarometer({
             </div>
             <div className="text-right">
               <div className="text-xs font-semibold text-muted">Rasio Simpan</div>
-              <div className={cx("text-xl font-extrabold num", rawSavePct >= 0 ? "text-income" : "text-expense")}>
+              <div
+                className={cx(
+                  "text-xl font-extrabold num",
+                  activeIncome <= 0 ? "text-neutral" : getFinancialColor("balance", rawSavePct).text,
+                )}
+              >
                 {activeIncome > 0 ? `${rawSavePct}%` : "—"}
               </div>
             </div>
@@ -242,8 +249,9 @@ export function FinancialBarometer({
           <div className="space-y-1.5 rounded-2xl bg-surface p-3.5">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-muted">Terpakai untuk pengeluaran ({expenseRatio}%)</span>
-              <span className={cx("font-bold", activeNet >= 0 ? "text-income" : "text-expense")} data-amount>
-                Sisa <Money value={activeNet} sign />
+              <span className="font-bold" data-amount>
+                <span className="text-muted">Sisa </span>
+                <AnimatedCurrency value={activeNet} type="balance" sign />
               </span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
@@ -253,18 +261,18 @@ export function FinancialBarometer({
                   width: `${mounted ? expenseRatio : 0}%`,
                   background:
                     expenseRatio > 85
-                      ? "linear-gradient(90deg, #F59E0B, #E11D48)"
+                      ? `linear-gradient(90deg, #F59E0B, ${financialColors.red.hex})`
                       : expenseRatio > 70
-                        ? "linear-gradient(90deg, #0A68F4, #F59E0B)"
-                        : "linear-gradient(90deg, #0A68F4, #059669)",
+                        ? `linear-gradient(90deg, ${financialColors.blue.hex}, #F59E0B)`
+                        : `linear-gradient(90deg, ${financialColors.blue.hex}, ${financialColors.green.hex})`,
                 }}
               />
             </div>
             <div className="flex justify-between text-[11px] font-medium text-muted" data-amount>
-              <span>Keluar: <Money value={expense} className="font-semibold text-text" /></span>
+              <span>Keluar: <AnimatedCurrency value={expense} type="expense" className="font-bold" /></span>
               <span>
                 {usingTargetAsBasis ? "Acuan Target Gaji: " : "Masuk Aktual: "}
-                <Money value={activeIncome} className="font-semibold text-text" />
+                <AnimatedCurrency value={activeIncome} type="income" className="font-bold" />
               </span>
             </div>
           </div>
@@ -344,11 +352,11 @@ export function FinancialBarometer({
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface px-2.5 py-2 text-[11px]" data-amount>
                 <div>
                   <span className="text-muted">Masuk</span>
-                  <div className="font-extrabold text-income"><Money value={sourceBreakdown.imported.income} /></div>
+                  <div className="font-extrabold"><AnimatedCurrency value={sourceBreakdown.imported.income} type="income" /></div>
                 </div>
                 <div>
                   <span className="text-muted">Keluar</span>
-                  <div className="font-extrabold text-expense"><Money value={sourceBreakdown.imported.expense} /></div>
+                  <div className="font-extrabold"><AnimatedCurrency value={sourceBreakdown.imported.expense} type="expense" /></div>
                 </div>
               </div>
             </div>
@@ -366,11 +374,11 @@ export function FinancialBarometer({
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface px-2.5 py-2 text-[11px]" data-amount>
                 <div>
                   <span className="text-muted">Masuk</span>
-                  <div className="font-extrabold text-income"><Money value={sourceBreakdown.manual.income} /></div>
+                  <div className="font-extrabold"><AnimatedCurrency value={sourceBreakdown.manual.income} type="income" /></div>
                 </div>
                 <div>
                   <span className="text-muted">Keluar</span>
-                  <div className="font-extrabold text-expense"><Money value={sourceBreakdown.manual.expense} /></div>
+                  <div className="font-extrabold"><AnimatedCurrency value={sourceBreakdown.manual.expense} type="expense" /></div>
                 </div>
               </div>
             </div>
@@ -405,12 +413,12 @@ export function FinancialBarometer({
                   </span>
                 </div>
                 <div className="mt-1 text-sm font-extrabold text-text" data-amount>
-                  <Money value={safeMaxExpense} />
+                  <AnimatedCurrency value={safeMaxExpense} type="neutral" inheritColor />
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted" data-amount>
                   {expense <= safeMaxExpense
-                    ? <>Sisa ruang aman <Money value={safeMaxExpense - expense} className="font-semibold text-income" /></>
-                    : <>Lewat batas <Money value={expense - safeMaxExpense} className="font-semibold text-expense" /></>}
+                    ? <>Sisa ruang aman <FinancialAmount value={safeMaxExpense - expense} type="balance" className="font-semibold" /></>
+                    : <>Lewat batas <FinancialAmount value={expense - safeMaxExpense} type="expense" className="font-semibold" /></>}
                 </div>
               </div>
 
@@ -426,20 +434,20 @@ export function FinancialBarometer({
                     {savingGap <= 0 ? "Tercapai" : "Belum"}
                   </span>
                 </div>
-                <div className="mt-1 text-sm font-extrabold text-income" data-amount>
-                  <Money value={idealSaving20} />
+                <div className="mt-1 text-sm font-extrabold" data-amount>
+                  <AnimatedCurrency value={idealSaving20} type="profit" />
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted" data-amount>
                   {savingGap <= 0
-                    ? <>Surplus aktual <Money value={activeNet} className="font-semibold text-income" /></>
-                    : <>Kurang <Money value={savingGap} className="font-semibold text-[#D97706]" /> dari target</>}
+                    ? <>Surplus aktual <FinancialAmount value={activeNet} type="profit" className="font-semibold" /></>
+                    : <>Kurang <FinancialAmount value={savingGap} type="expense" className="font-semibold" /> dari target</>}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-line bg-surface p-3">
                 <div className="text-[11px] font-semibold text-muted">Batas Belanja Harian Sehat</div>
-                <div className="mt-1 text-sm font-extrabold text-primary" data-amount>
-                  <Money value={safeDailyBudget} /> <span className="text-[11px] font-semibold text-muted">/ hari</span>
+                <div className="mt-1 text-sm font-extrabold" data-amount>
+                  <AnimatedCurrency value={safeDailyBudget} type="transfer" /> <span className="text-[11px] font-semibold text-muted">/ hari</span>
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted">
                   Supaya akhir bulan tetap surplus ≥ 20%
@@ -458,17 +466,17 @@ export function FinancialBarometer({
                 <div className="min-w-0">
                   <span className="mr-1 inline-block size-2 rounded-full bg-primary" />
                   <span className="font-semibold text-muted">50% Pokok</span>
-                  <div className="truncate font-bold text-text"><Money value={idealNeeds50} /></div>
+                  <div className="truncate font-bold text-text"><AnimatedCurrency value={idealNeeds50} type="neutral" inheritColor /></div>
                 </div>
                 <div className="min-w-0">
                   <span className="mr-1 inline-block size-2 rounded-full bg-[#F59E0B]" />
                   <span className="font-semibold text-muted">30% Gaya Hidup</span>
-                  <div className="truncate font-bold text-text"><Money value={idealWants30} /></div>
+                  <div className="truncate font-bold text-text"><AnimatedCurrency value={idealWants30} type="neutral" inheritColor /></div>
                 </div>
                 <div className="min-w-0">
                   <span className="mr-1 inline-block size-2 rounded-full bg-income" />
                   <span className="font-semibold text-muted">20% Tabungan</span>
-                  <div className="truncate font-bold text-income"><Money value={idealSaving20} /></div>
+                  <div className="truncate font-bold"><AnimatedCurrency value={idealSaving20} type="profit" /></div>
                 </div>
               </div>
             </div>
@@ -549,20 +557,20 @@ export function CashflowTrendChart({
         <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface p-2.5 text-[12px] transition-all sm:gap-3 sm:p-3.5 sm:text-[13px]">
           <div className="min-w-0">
             <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Masuk ({focused.label})</div>
-            <div className="mt-1 truncate text-xs font-bold text-income sm:text-sm" data-amount>
-              <Money value={focused.income} />
+            <div className="mt-1 truncate text-xs font-bold sm:text-sm" data-amount>
+              <AnimatedCurrency value={focused.income} type="income" />
             </div>
           </div>
           <div className="min-w-0">
             <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Keluar ({focused.label})</div>
-            <div className="mt-1 truncate text-xs font-bold text-expense sm:text-sm" data-amount>
-              <Money value={focused.expense} />
+            <div className="mt-1 truncate text-xs font-bold sm:text-sm" data-amount>
+              <AnimatedCurrency value={focused.expense} type="expense" />
             </div>
           </div>
           <div className="min-w-0">
             <div className="truncate text-[11px] font-medium text-muted sm:text-xs">Arus Bersih</div>
-            <div className={cx("mt-1 truncate text-xs font-bold sm:text-sm", focused.net >= 0 ? "text-income" : "text-expense")} data-amount>
-              <Money value={focused.net} sign />
+            <div className="mt-1 truncate text-xs font-bold sm:text-sm" data-amount>
+              <AnimatedCurrency value={focused.net} type="balance" sign />
             </div>
           </div>
         </div>
@@ -573,12 +581,12 @@ export function CashflowTrendChart({
           <svg viewBox={`0 0 ${W} ${H}`} className="h-[156px] w-full overflow-visible" role="img" aria-label="Kurva tren pemasukan dan pengeluaran">
             <defs>
               <linearGradient id="incArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#059669" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#059669" stopOpacity="0.01" />
+                <stop offset="0%" stopColor={financialColors.green.hex} stopOpacity="0.24" />
+                <stop offset="100%" stopColor={financialColors.green.hex} stopOpacity="0.01" />
               </linearGradient>
               <linearGradient id="expArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#E11D48" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#E11D48" stopOpacity="0.01" />
+                <stop offset="0%" stopColor={financialColors.red.hex} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={financialColors.red.hex} stopOpacity="0.01" />
               </linearGradient>
             </defs>
             {[0.25, 0.5, 0.75, 1].map((g) => {
@@ -587,19 +595,19 @@ export function CashflowTrendChart({
             })}
             <path d={area(incPts)} fill="url(#incArea)" />
             <path d={area(expPts)} fill="url(#expArea)" />
-            <path key="inc-line" d={poly(incPts)} fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-line-draw" />
-            <path key="exp-line" d={poly(expPts)} fill="none" stroke="#E11D48" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-line-draw" />
+            <path key="inc-line" d={poly(incPts)} fill="none" stroke={financialColors.green.hex} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-line-draw" />
+            <path key="exp-line" d={poly(expPts)} fill="none" stroke={financialColors.red.hex} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-line-draw" />
             {incPts.map((p, idx) => {
               const ep = expPts[idx];
               const isSel = p.d.key === focused?.key;
               return (
                 <g key={p.d.key} className="cursor-pointer" onMouseEnter={() => setSelectedKey(p.d.key)} onClick={() => setSelectedKey(p.d.key)}>
                   {isSel && (
-                    <line x1={p.x} y1={padY} x2={p.x} y2={H - padY} stroke="#0A68F4" strokeWidth="1.5" strokeDasharray="3 3" />
+                    <line x1={p.x} y1={padY} x2={p.x} y2={H - padY} stroke={financialColors.blue.hex} strokeWidth="1.5" strokeDasharray="3 3" />
                   )}
-                  {isSel && <circle cx={p.x} cy={p.y} r="8" fill="#059669" className="animate-dot-ripple" />}
-                  <circle cx={p.x} cy={p.y} r={isSel ? 5 : 3.5} fill="#059669" stroke="#FFFFFF" strokeWidth="2" />
-                  <circle cx={ep.x} cy={ep.y} r={isSel ? 5 : 3.5} fill="#E11D48" stroke="#FFFFFF" strokeWidth="2" />
+                  {isSel && <circle cx={p.x} cy={p.y} r="8" fill={financialColors.green.hex} className="animate-dot-ripple" />}
+                  <circle cx={p.x} cy={p.y} r={isSel ? 5 : 3.5} fill={financialColors.green.hex} stroke="#FFFFFF" strokeWidth="2" />
+                  <circle cx={ep.x} cy={ep.y} r={isSel ? 5 : 3.5} fill={financialColors.red.hex} stroke="#FFFFFF" strokeWidth="2" />
                 </g>
               );
             })}
@@ -655,7 +663,11 @@ export function CashflowTrendChart({
                       title={`Bersih ${d.label}: ${formatRupiah(d.net, { sign: true })}`}
                       className={cx(
                         "animate-bar-grow w-6 rounded-t-lg shadow-xs transition-all duration-300 md:w-7",
-                        d.net >= 0 ? "bg-gradient-to-t from-income to-[#34D399]" : "bg-gradient-to-t from-expense to-[#FB7185]",
+                        d.net > 0
+                          ? "bg-gradient-to-t from-income to-[#34D399]"
+                          : d.net < 0
+                            ? "bg-gradient-to-t from-expense to-[#F87171]"
+                            : "bg-neutral/35",
                       )}
                       style={{ height: netH, animationDelay: `${idx * 65}ms` }}
                     />
@@ -796,7 +808,7 @@ export function InteractiveCategoryChart({
                     <span className="truncate font-semibold text-text">{c.name}</span>
                   </span>
                   <span className="shrink-0 text-xs text-muted" data-amount>
-                    <Money value={c.total} className="font-bold text-text" /> · {pct}%
+                    <FinancialAmount value={c.total} type="expense" className="font-bold" /> · {pct}%
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-line">
@@ -875,7 +887,7 @@ export function RecentTransactionsPanel({
             return (
               <li key={t.id}>
                 <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-surface">
-                  <Dot color={t.transferId ? "#64748B" : t.categoryColor} />
+                  <Dot color={t.transferId ? financialColors.blue.hex : t.categoryColor} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold text-text">
                       {t.description || t.categoryName || TX_TYPE_LABEL[t.type]}

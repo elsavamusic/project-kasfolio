@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { AnimatedCurrency } from "./financial-amount";
 import { ArrowRightIcon, CheckIcon, TrashIcon } from "./icons";
-import { Button, Card, Field, Money, cx, inputClass } from "./ui";
+import { Button, Card, Field, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
 
 const PRESETS = [3_500_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 20_000_000];
@@ -181,17 +182,17 @@ export function SalaryTargetForm({ userId }: { userId: string }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-card p-3.5">
               <div className="text-xs font-bold text-primary">50% Kebutuhan Pokok</div>
-              <div className="mt-1 text-lg font-extrabold text-[#0F172A]"><Money value={needs50} /></div>
+              <div className="mt-1 text-lg font-extrabold text-[#0F172A]"><AnimatedCurrency value={needs50} type="neutral" inheritColor /></div>
               <div className="mt-0.5 text-[11px] text-muted">Makan, rumah tangga, listrik, transport</div>
             </div>
             <div className="rounded-2xl border border-line bg-card p-3.5">
               <div className="text-xs font-bold text-[#D97706]">30% Gaya Hidup</div>
-              <div className="mt-1 text-lg font-extrabold text-[#0F172A]"><Money value={wants30} /></div>
+              <div className="mt-1 text-lg font-extrabold text-[#0F172A]"><AnimatedCurrency value={wants30} type="neutral" inheritColor /></div>
               <div className="mt-0.5 text-[11px] text-muted">Jajan, hiburan, belanja non-primer</div>
             </div>
             <div className="rounded-2xl border border-line bg-card p-3.5">
               <div className="text-xs font-bold text-income">20% Tabungan &amp; Goals</div>
-              <div className="mt-1 text-lg font-extrabold text-income"><Money value={saving20} /></div>
+              <div className="mt-1 text-lg font-extrabold"><AnimatedCurrency value={saving20} type="profit" /></div>
               <div className="mt-0.5 text-[11px] text-muted">Dana darurat, investasi, modal usaha</div>
             </div>
           </div>
@@ -199,11 +200,11 @@ export function SalaryTargetForm({ userId }: { userId: string }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-surface p-3.5">
               <div className="text-xs font-semibold text-muted">Batas Aman Pengeluaran (≤70%)</div>
-              <div className="mt-1 text-base font-extrabold text-[#0F172A]"><Money value={safeMax70} /> / bulan</div>
+              <div className="mt-1 text-base font-extrabold text-[#0F172A]"><AnimatedCurrency value={safeMax70} type="neutral" inheritColor /> / bulan</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface p-3.5">
               <div className="text-xs font-semibold text-muted">Batas Belanja Harian Sehat</div>
-              <div className="mt-1 text-base font-extrabold text-primary"><Money value={safeDaily} /> / hari</div>
+              <div className="mt-1 text-base font-extrabold"><AnimatedCurrency value={safeDaily} type="transfer" /> <span className="text-xs font-semibold text-muted">/ hari</span></div>
             </div>
           </div>
         </Card>

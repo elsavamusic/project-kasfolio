@@ -1,15 +1,33 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RenameWorkspaceForm } from "@/components/business-forms";
-import { Alert, Card, Money, PageHeader, cx } from "@/components/ui";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
+import { Alert, Card, PageHeader, cx } from "@/components/ui";
 import { monthName } from "@/lib/dates";
+import type { FinancialValueType } from "@/lib/financial-colors";
 import { requireUser } from "@/server/auth";
 import { getBusinessOverview } from "@/server/business";
 import { AppError } from "@/server/errors";
 
 export const metadata = { title: "Ringkasan usaha" };
 
-function Row({ label, value, strong, minus, hint }: { label: string; value: number; strong?: boolean; minus?: boolean; hint?: string }) {
+function Row({
+  label,
+  value,
+  type = "neutral",
+  strong,
+  minus,
+  animate,
+  hint,
+}: {
+  label: string;
+  value: number;
+  type?: FinancialValueType;
+  strong?: boolean;
+  minus?: boolean;
+  animate?: boolean;
+  hint?: string;
+}) {
   return (
     <div className={cx("flex items-baseline justify-between py-1.5", strong && "border-t border-line font-semibold")}>
       <span>
@@ -17,7 +35,11 @@ function Row({ label, value, strong, minus, hint }: { label: string; value: numb
         {label}
         {hint && <span className="block text-xs font-normal text-muted">{hint}</span>}
       </span>
-      <Money value={value} className={cx(strong && value < 0 && "text-expense")} />
+      {animate ? (
+        <AnimatedCurrency value={value} type={type} className={strong ? "font-extrabold" : "font-semibold"} />
+      ) : (
+        <FinancialAmount value={value} type={type} className={strong ? "font-extrabold" : "font-semibold"} />
+      )}
     </div>
   );
 }
@@ -62,18 +84,18 @@ export default async function BusinessOverviewPage({
       <Card>
         <div className="mb-1 text-sm font-semibold">Laba rugi (basis kas)</div>
         <div className="text-sm">
-          <Row label="Omzet" value={pl.revenue} />
-          <Row label="HPP (harga pokok)" value={pl.cogs} minus />
-          <Row label="Laba kotor" value={pl.grossProfit} strong />
-          <Row label="Biaya operasional" value={pl.opex} minus />
+          <Row label="Omzet" value={pl.revenue} type="income" animate />
+          <Row label="HPP (harga pokok)" value={pl.cogs} type="expense" minus />
+          <Row label="Laba kotor" value={pl.grossProfit} type="balance" strong animate />
+          <Row label="Biaya operasional" value={pl.opex} type="expense" minus />
           {(pl.otherIncome !== 0 || pl.otherExpense !== 0) && (
             <>
-              <Row label="Pendapatan lain" value={pl.otherIncome} />
-              <Row label="Beban lain" value={pl.otherExpense} minus />
+              <Row label="Pendapatan lain" value={pl.otherIncome} type="income" />
+              <Row label="Beban lain" value={pl.otherExpense} type="expense" minus />
             </>
           )}
-          <Row label="Pajak" value={pl.tax} minus />
-          <Row label="Laba bersih" value={pl.netProfit} strong />
+          <Row label="Pajak" value={pl.tax} type="expense" minus />
+          <Row label="Laba bersih" value={pl.netProfit} type="balance" strong animate />
           <div className="flex justify-between pt-1 text-muted">
             <span>Margin laba</span>
             <span data-testid="margin">{pl.marginPct === null ? "—" : `${pl.marginPct.toLocaleString("id-ID")}%`}</span>
@@ -86,24 +108,24 @@ export default async function BusinessOverviewPage({
 
       <Card className="text-sm">
         <div className="mb-1 font-semibold">Uang pemilik</div>
-        <Row label="Modal disetor bulan ini" value={o.capitalThisPeriod} hint="Bukan omzet" />
-        <Row label="Prive (diambil untuk pribadi) bulan ini" value={o.drawThisPeriod} hint="Bukan biaya usaha" />
-        <Row label="Hutang usaha ke pemilik" value={o.ownerLoanOutstanding} hint="Sisa pinjaman pemilik yang belum dikembalikan" />
-        <Row label="Total uang pribadi di usaha" value={o.personalMoneyInBusiness} strong hint="Modal + pinjaman − prive − pengembalian (sejak awal)" />
+        <Row label="Modal disetor bulan ini" value={o.capitalThisPeriod} type="transfer" hint="Bukan omzet" />
+        <Row label="Prive (diambil untuk pribadi) bulan ini" value={o.drawThisPeriod} type="transfer" hint="Bukan biaya usaha" />
+        <Row label="Hutang usaha ke pemilik" value={o.ownerLoanOutstanding} type="balance" hint="Sisa pinjaman pemilik yang belum dikembalikan" />
+        <Row label="Total uang pribadi di usaha" value={o.personalMoneyInBusiness} type="balance" strong animate hint="Modal + pinjaman − prive − pengembalian (sejak awal)" />
       </Card>
 
       <Card className="text-sm">
         <div className="mb-1 font-semibold">Arus kas usaha bulan ini</div>
-        <Row label="Uang masuk" value={o.cashIn} hint="Termasuk transfer masuk & setoran modal" />
-        <Row label="Uang keluar" value={o.cashOut} minus />
-        <Row label="Saldo semua wallet usaha sekarang" value={o.balance} strong />
+        <Row label="Uang masuk" value={o.cashIn} type="income" animate hint="Termasuk transfer masuk & setoran modal" />
+        <Row label="Uang keluar" value={o.cashOut} type="expense" minus animate />
+        <Row label="Saldo semua wallet usaha sekarang" value={o.balance} type="balance" strong animate />
       </Card>
 
       <Link href={`/hutang?ws=${id}`}>
         <Card className="text-sm hover:bg-line/40">
           <div className="mb-1 font-semibold">Hutang piutang berjalan →</div>
-          <div className="flex justify-between py-1"><span>Piutang belum dibayar ({o.receivableCount})</span><Money value={o.receivable} /></div>
-          <div className="flex justify-between py-1"><span>Hutang belum dibayar ({o.payableCount})</span><Money value={o.payable} /></div>
+          <div className="flex justify-between py-1"><span>Piutang belum dibayar ({o.receivableCount})</span><FinancialAmount value={o.receivable} type={o.receivable > 0 ? "income" : "neutral"} className="font-semibold" /></div>
+          <div className="flex justify-between py-1"><span>Hutang belum dibayar ({o.payableCount})</span><FinancialAmount value={o.payable} type={o.payable > 0 ? "expense" : "neutral"} className="font-semibold" /></div>
           <p className="text-xs text-muted">Piutang baru masuk omzet saat benar-benar dibayar.</p>
         </Card>
       </Link>

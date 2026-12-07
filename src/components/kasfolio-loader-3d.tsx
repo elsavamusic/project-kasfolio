@@ -32,15 +32,17 @@ function labelForHref(pathname: string): string {
 }
 
 /** Logo 3D Kasfolio beranimasi halus untuk indikator proses & pemuatan menu. */
-export function KasfolioLogo3D({ size = "md" }: { size?: "xs" | "sm" | "md" | "lg" }) {
+export function KasfolioLogo3D({ size = "md" }: { size?: "xs" | "sm" | "md" | "lg" | "xl" }) {
   const box =
     size === "xs"
       ? "size-5 rounded-md p-0.5"
       : size === "sm"
-        ? "size-7 rounded-xl p-1"
+        ? "size-8 rounded-xl p-1"
         : size === "lg"
-          ? "size-12 rounded-2xl p-2"
-          : "size-9 rounded-xl p-1.5";
+          ? "size-14 rounded-2xl p-2"
+          : size === "xl"
+            ? "size-16 rounded-3xl p-2.5"
+            : "size-10 rounded-xl p-1.5";
   return (
     <span
       className={cx(
@@ -49,14 +51,14 @@ export function KasfolioLogo3D({ size = "md" }: { size?: "xs" | "sm" | "md" | "l
       )}
       aria-hidden
     >
-      <span className="pointer-events-none absolute inset-x-1 top-0.5 h-1/3 rounded-full bg-white/30 blur-[1px]" />
+      <span className="pointer-events-none absolute inset-x-1.5 top-1 h-1/3 rounded-full bg-white/30 blur-[1px]" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon.svg" alt="" className="relative size-full rounded-[4px] object-contain" />
+      <img src="/icon.svg" alt="" className="relative size-full rounded-[6px] object-contain" />
     </span>
   );
 }
 
-/** Button-style 3D Loading Pill Kasfolio. */
+/** Button-style 3D Loading Card Kasfolio berukuran besar, jelas, dan berada di tengah layar. */
 export function KasfolioLoadingPill({
   label = "Memuat Kasfolio...",
   className,
@@ -69,29 +71,32 @@ export function KasfolioLoadingPill({
       role="status"
       aria-live="polite"
       className={cx(
-        "btn-loading-3d inline-flex items-center gap-3 rounded-2xl border border-primary/25 border-b-[3px] border-b-[#074BB3]/40 bg-white/95 px-4 py-2.5 shadow-[0_12px_32px_rgba(10,104,244,0.18)] backdrop-blur-md",
+        "btn-loading-3d flex w-full max-w-[310px] flex-col items-center gap-3.5 rounded-3xl border border-primary/25 border-b-[4px] border-b-[#074BB3]/40 bg-white/95 px-7 py-6 text-center shadow-[0_20px_54px_rgba(10,104,244,0.22)] backdrop-blur-md",
         className,
       )}
     >
-      <KasfolioLogo3D size="sm" />
-      <div className="min-w-0 text-left">
-        <div className="text-xs font-extrabold tracking-tight text-[#0F172A]">{label}</div>
-        <div className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-primary">
+      <KasfolioLogo3D size="xl" />
+      <div className="space-y-1">
+        <div className="text-base font-extrabold tracking-tight text-[#0F172A]">{label}</div>
+        <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary">
           <span>Kasfolio sedang memproses</span>
-          <span className="inline-flex gap-0.5" aria-hidden>
-            <span className="size-1 rounded-full bg-primary animate-bounce [animation-delay:0ms]" />
-            <span className="size-1 rounded-full bg-primary animate-bounce [animation-delay:140ms]" />
-            <span className="size-1 rounded-full bg-primary animate-bounce [animation-delay:280ms]" />
+          <span className="inline-flex gap-1" aria-hidden>
+            <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:0ms]" />
+            <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:140ms]" />
+            <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:280ms]" />
           </span>
         </div>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
+        <div className="kf-top-bar-track h-full w-1/2 rounded-full bg-gradient-to-r from-primary via-[#38BDF8] to-primary" />
       </div>
     </div>
   );
 }
 
 /**
- * Loader navigasi global yang menampilkan top bar cahaya + 3D Kasfolio Loading Pill
- * setiap kali pengguna berpindah menu yang membutuhkan waktu pemuatan server.
+ * Loader navigasi global yang menampilkan top bar cahaya + 3D Kasfolio Loading Card
+ * besar dan jelas di tengah layar saat pengguna berpindah menu.
  */
 export function RouteTransitionLoader() {
   const pathname = usePathname();
@@ -145,11 +150,9 @@ export function RouteTransitionLoader() {
 
       clearTimers();
       setLabel(labelForHref(url.pathname));
-      // Tunda 90ms agar perpindahan yang sudah ter-cache instan tidak berkedip
       delayTimer.current = window.setTimeout(() => {
         setVisible(true);
-      }, 90);
-      // Pengaman jika navigasi dibatalkan oleh konfirmasi form / jaringan lambat
+      }, 80);
       safetyTimer.current = window.setTimeout(() => {
         setVisible(false);
       }, 6500);
@@ -171,8 +174,8 @@ export function RouteTransitionLoader() {
         <div className="kf-top-bar-track h-full w-1/2 rounded-full bg-gradient-to-r from-primary via-[#38BDF8] to-primary shadow-[0_0_12px_rgba(10,104,244,0.65)]" />
       </div>
 
-      {/* Floating 3D Kasfolio Loading Pill */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[105] flex justify-center px-4 md:bottom-7">
+      {/* Centered Large 3D Kasfolio Loading Card */}
+      <div className="pointer-events-none fixed inset-0 z-[105] flex items-center justify-center bg-white/55 px-4 backdrop-blur-[3px] animate-fade-in">
         <KasfolioLoadingPill label={label} className="animate-sheet-up" />
       </div>
     </>,

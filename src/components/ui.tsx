@@ -1,4 +1,5 @@
 import { formatRupiah } from "@/lib/money";
+import { getTransactionTypeColor } from "@/lib/financial-colors";
 import { BackButton } from "./back-button";
 import { SpinnerIcon } from "./icons";
 
@@ -50,19 +51,10 @@ export function Money({ value, sign, className }: { value: number; sign?: boolea
   return <span className={cx("num", className)}>{formatRupiah(value, { sign })}</span>;
 }
 
-/** Warna nominal: hijau masuk, merah keluar, biru transfer, ungu refund, abu penyesuaian. */
+/** Warna nominal transaksi terpusat: hijau masuk, merah keluar, biru transfer, abu netral/nol. */
 export function TxAmount({ type, signed }: { type: string; signed: number }) {
-  if (type === "transfer_in" || type === "transfer_out") {
-    return <Money value={signed} sign className="font-bold text-primary" />;
-  }
-  if (type === "refund") {
-    return <Money value={signed} sign className="font-bold text-[#7C3AED]" />;
-  }
-  if (type === "adjustment" || type === "opening") {
-    return <Money value={signed} sign className="font-bold text-muted" />;
-  }
-  const color = signed >= 0 ? "text-income" : "text-expense";
-  return <Money value={signed} sign className={cx("font-bold", color)} />;
+  const token = getTransactionTypeColor(type, signed);
+  return <Money value={signed} sign className={cx("font-bold", token.text)} />;
 }
 
 export const inputClass =

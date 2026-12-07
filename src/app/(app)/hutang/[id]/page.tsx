@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { deleteDebtAction } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DebtForm, PayDebtForm } from "@/components/debt-forms";
-import { Alert, Card, Money, PageHeader } from "@/components/ui";
+import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
+import { Alert, Card, PageHeader } from "@/components/ui";
 import { formatDateId, toLocalDateString } from "@/lib/dates";
 import { requireUser } from "@/server/auth";
 import { DEBT_STATUS_LABEL, getDebtDetail } from "@/server/debts";
@@ -41,9 +42,9 @@ export default async function DebtDetailPage({ params, searchParams }: { params:
         <div className="text-lg font-semibold">{debt.contactName}</div>
         {debt.description && <div className="text-sm">{debt.description}</div>}
         <div className="grid grid-cols-3 gap-2 pt-2 text-center text-sm">
-          <div><div className="text-xs text-muted">Nominal</div><Money value={debt.amount} /></div>
-          <div><div className="text-xs text-muted">Dibayar</div><Money value={debt.paid} /></div>
-          <div><div className="text-xs text-muted">Sisa</div><Money value={debt.remaining} className="font-bold" /></div>
+          <div><div className="text-xs text-muted">Nominal</div><AnimatedCurrency value={debt.amount} type={isReceivable ? "income" : "expense"} className="font-bold" /></div>
+          <div><div className="text-xs text-muted">Dibayar</div><AnimatedCurrency value={debt.paid} type={debt.paid > 0 ? "transfer" : "neutral"} className="font-bold" /></div>
+          <div><div className="text-xs text-muted">Sisa</div><AnimatedCurrency value={debt.remaining} type={debt.remaining === 0 ? "neutral" : isReceivable ? "income" : "expense"} className="font-bold" /></div>
         </div>
         <div className="pt-2 text-sm">
           Status: <span className="font-semibold" data-testid="debt-status">{DEBT_STATUS_LABEL[debt.status]}</span>
@@ -70,7 +71,7 @@ export default async function DebtDetailPage({ params, searchParams }: { params:
           {payments.map((p) => (
             <Link key={p.transactionId} href={`/transaksi/${p.transactionId}`} className="flex justify-between py-1 hover:underline">
               <span>{formatDateId(p.occurredAt, tz)} · {p.walletName}</span>
-              <Money value={p.amount} />
+              <FinancialAmount value={p.amount} type={isReceivable ? "income" : "expense"} className="font-semibold" />
             </Link>
           ))}
           <p className="text-xs text-muted">Salah catat? Buka pembayarannya lalu hapus. Sisa hutang otomatis kembali.</p>

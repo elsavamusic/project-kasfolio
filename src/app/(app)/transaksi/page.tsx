@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { and, desc, inArray, isNull, ne } from "drizzle-orm";
 import { transactions } from "@/db/schema";
-import { Alert, Card, Empty, Money, PageHeader, cx } from "@/components/ui";
+import { AnimatedCurrency } from "@/components/financial-amount";
+import { Alert, Card, Empty, PageHeader } from "@/components/ui";
 import { TxFilterBar } from "@/components/tx-filter-bar";
 import { TxList } from "@/components/tx-list";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
@@ -183,20 +184,20 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="min-w-0 rounded-xl bg-[#ECFDF5]/70 px-2 py-2.5 sm:px-3.5">
                 <div className="text-[11px] font-semibold text-muted">Pemasukan</div>
-                <div className="mt-0.5 truncate text-[11px] font-extrabold text-income sm:text-base" data-amount>
-                  <Money value={result.totalIn} />
+                <div className="mt-0.5 truncate text-[11px] font-extrabold sm:text-base" data-amount>
+                  <AnimatedCurrency value={result.totalIn} type="income" />
                 </div>
               </div>
               <div className="min-w-0 rounded-xl bg-[#FFF1F2]/70 px-2 py-2.5 sm:px-3.5">
                 <div className="text-[11px] font-semibold text-muted">Pengeluaran</div>
-                <div className="mt-0.5 truncate text-[11px] font-extrabold text-expense sm:text-base" data-amount>
-                  <Money value={result.totalOut} />
+                <div className="mt-0.5 truncate text-[11px] font-extrabold sm:text-base" data-amount>
+                  <AnimatedCurrency value={result.totalOut} type="expense" />
                 </div>
               </div>
               <div className="min-w-0 rounded-xl bg-surface px-2 py-2.5 sm:px-3.5">
                 <div className="text-[11px] font-semibold text-muted">Arus Bersih</div>
-                <div className={cx("mt-0.5 truncate text-[11px] font-extrabold sm:text-base", net >= 0 ? "text-income" : "text-expense")} data-amount>
-                  <Money value={net} sign />
+                <div className="mt-0.5 truncate text-[11px] font-extrabold sm:text-base" data-amount>
+                  <AnimatedCurrency value={net} type="balance" sign />
                 </div>
               </div>
             </div>

@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { getFinancialColor } from "@/lib/financial-colors";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "./icons";
 import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
@@ -201,7 +202,7 @@ export function WalletForm({
         </div>
         <div className="shrink-0 text-right">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Saldo awal</div>
-          <div className={cx("text-base font-extrabold num", parsedOpening < 0 ? "text-expense" : "text-[#0F172A]")}>
+          <div className={cx("text-base font-extrabold num", getFinancialColor("balance", parsedOpening).text)}>
             {formatRupiah(parsedOpening)}
           </div>
         </div>

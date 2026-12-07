@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { AnimatedCurrency } from "@/components/financial-amount";
 import { NewBusinessForm } from "@/components/business-forms";
-import { Card, Empty, Money, PageHeader } from "@/components/ui";
+import { Card, Empty, PageHeader } from "@/components/ui";
 import { listMemberships } from "@/server/access";
 import { requireUser } from "@/server/auth";
 import { listWallets } from "@/server/wallets";
@@ -32,7 +33,7 @@ export default async function BusinessListPage() {
                       <div className="font-semibold">{b.name}</div>
                       <div className="text-xs text-muted">Saldo semua wallet usaha</div>
                     </div>
-                    <Money value={balance} className="font-semibold" />
+                    <AnimatedCurrency value={balance} type="balance" className="font-bold" />
                   </Card>
                 </Link>
               </li>

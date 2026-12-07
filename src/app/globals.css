@@ -11,8 +11,10 @@
   --primary: #0a68f4;
   --primary-dark: #0854c7;
   --primary-soft: #eef4ff;
-  --income: #059669;
-  --expense: #e11d48;
+  --income: #16a36a;
+  --expense: #dc3545;
+  --transfer: #2563eb;
+  --neutral: #64748b;
 }
 
 @theme inline {
@@ -27,6 +29,8 @@
   --color-primary-soft: var(--primary-soft);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-transfer: var(--transfer);
+  --color-neutral: var(--neutral);
 }
 
 @layer base {
