@@ -1,0 +1,115 @@
+"use client";
+import { useActionState, useMemo, useState } from "react";
+import { payDebtAction, saveDebtAction, type ActionResult } from "@/app/actions";
+import { formatRupiah } from "@/lib/money";
+import { Alert, Button, Field, cx, inputClass } from "./ui";
+import type { CategoryOption, WalletOption } from "./tx-form";
+
+type WsOption = { id: string; name: string };
+
+export function DebtForm({
+  workspaces, defaultDate, defaultKind = "receivable", initial,
+}: {
+  workspaces: WsOption[];
+  defaultDate: string;
+  defaultKind?: "receivable" | "payable";
+  initial?: { id: string; version: number; kind: "receivable" | "payable"; contactName: string; amount: number; description: string | null; issuedOn: string; dueOn: string | null };
+}) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(saveDebtAction, {});
+  const [kind, setKind] = useState(initial?.kind ?? defaultKind);
+  const err = (f: string) => (state.field === f ? state.error : undefined);
+  return (
+    <form action={action} className="space-y-4">
+      {initial && <input type="hidden" name="id" value={initial.id} />}
+      {initial && <input type="hidden" name="version" value={initial.version} />}
+      <input type="hidden" name="kind" value={kind} />
+      {!initial && (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
+          {(["receivable", "payable"] as const).map((k) => (
+            <button key={k} type="button" onClick={() => setKind(k)}
+              className={cx("rounded-lg py-2 text-sm font-semibold", kind === k ? "bg-card shadow" : "text-muted")}>
+              {k === "receivable" ? "Piutang (orang berhutang ke saya)" : "Hutang (saya berhutang)"}
+            </button>
+          ))}
+        </div>
+      )}
+      {state.error && !state.field && <Alert>{state.error}</Alert>}
+      {!initial && workspaces.length > 1 && (
+        <Field label="Buku" error={err("workspaceId")}>
+          <select name="workspaceId" className={inputClass} defaultValue={workspaces[0]?.id}>
+            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        </Field>
+      )}
+      {!initial && workspaces.length === 1 && <input type="hidden" name="workspaceId" value={workspaces[0].id} />}
+      <Field label={kind === "receivable" ? "Siapa yang berhutang?" : "Berhutang ke siapa?"} error={err("contactName")}>
+        <input name="contactName" required maxLength={80} defaultValue={initial?.contactName} className={inputClass} placeholder="Contoh: Pak Andi" />
+      </Field>
+      <Field label="Nominal" error={err("amount")} hint="Mencatat hutang/piutang tidak mengubah saldo wallet">
+        <input name="amount" inputMode="decimal" required defaultValue={initial ? String(initial.amount) : ""} className={inputClass} placeholder="0" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tanggal" error={err("issuedOn")}>
+          <input type="date" name="issuedOn" required defaultValue={initial?.issuedOn ?? defaultDate} className={inputClass} />
+        </Field>
+        <Field label="Jatuh tempo (opsional)" error={err("dueOn")}>
+          <input type="date" name="dueOn" defaultValue={initial?.dueOn ?? ""} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Keterangan (opsional)" error={err("description")}>
+        <input name="description" maxLength={200} defaultValue={initial?.description ?? ""} className={inputClass} placeholder="Contoh: 3 dus kopi" />
+      </Field>
+      <Button type="submit" disabled={pending} className="w-full py-3">{pending ? "Menyimpan..." : "Simpan"}</Button>
+    </form>
+  );
+}
+
+export function PayDebtForm({
+  debtId, kind, remaining, wallets, categories, defaultDate, idempotencyKey,
+}: {
+  debtId: string;
+  kind: "receivable" | "payable";
+  remaining: number;
+  wallets: WalletOption[];
+  categories: CategoryOption[];
+  defaultDate: string;
+  idempotencyKey: string;
+}) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(payDebtAction, {});
+  const [walletId, setWalletId] = useState(wallets[0]?.id ?? "");
+  const type = kind === "receivable" ? "income" : "expense";
+  const wallet = wallets.find((w) => w.id === walletId);
+  const cats = useMemo(() => categories.filter((c) => c.kind === type && c.workspaceId === wallet?.workspaceId), [categories, type, wallet?.workspaceId]);
+  const defaultCat = cats.find((c) => c.name === (kind === "receivable" ? "Penerimaan Piutang" : ""))?.id ?? "";
+  const err = (f: string) => (state.field === f ? state.error : undefined);
+  if (wallets.length === 0) return <Alert tone="info">Belum ada wallet aktif di buku ini. Tambahkan wallet dulu.</Alert>;
+  return (
+    <form action={action} className="space-y-3 rounded-2xl border border-line bg-card p-4">
+      <div className="font-semibold">{kind === "receivable" ? "Catat pembayaran diterima" : "Catat pembayaran hutang"}</div>
+      <p className="text-xs text-muted">
+        Sisa {formatRupiah(remaining)}. Pembayaran dicatat sebagai {kind === "receivable" ? "pemasukan" : "pengeluaran"} di wallet yang dipilih.
+      </p>
+      {state.error && !state.field && <Alert>{state.error}</Alert>}
+      <input type="hidden" name="debtId" value={debtId} />
+      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+      <Field label="Nominal" error={err("amount")}>
+        <input name="amount" inputMode="decimal" required defaultValue={String(remaining)} className={inputClass} />
+      </Field>
+      <Field label={kind === "receivable" ? "Masuk ke wallet" : "Dibayar dari wallet"} error={err("walletId")}>
+        <select name="walletId" value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
+          {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Kategori" error={err("categoryId")}>
+        <select name="categoryId" required defaultValue={defaultCat} key={walletId} className={inputClass}>
+          <option value="">Pilih kategori</option>
+          {cats.map((c) => <option key={c.id} value={c.id}>{c.parentName ? `${c.parentName} › ${c.name}` : c.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Tanggal" error={err("date")}>
+        <input type="date" name="date" required defaultValue={defaultDate} className={inputClass} />
+      </Field>
+      <Button type="submit" disabled={pending}>{pending ? "Menyimpan..." : "Simpan pembayaran"}</Button>
+    </form>
+  );
+}

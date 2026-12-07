@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { WorkspaceTabs } from "@/components/workspace-tabs";
+import { Card, Empty, Money, PageHeader, cx } from "@/components/ui";
+import { listMemberships } from "@/server/access";
+import { requireUser } from "@/server/auth";
+import { DEBT_STATUS_LABEL, listDebts } from "@/server/debts";
+
+export const metadata = { title: "Hutang piutang" };
+
+export default async function DebtsPage({ searchParams }: { searchParams: Promise<{ ws?: string; jenis?: string; lunas?: string }> }) {
+  const sp = await searchParams;
+  const { user, db } = await requireUser();
+  const memberships = await listMemberships(db, user.id);
+  const ws = memberships.find((m) => m.workspaceId === sp.ws)?.workspaceId;
+  const kind = sp.jenis === "hutang" ? "payable" : "receivable";
+  const all = await listDebts(db, user.id, { workspaceId: ws });
+  const showPaid = sp.lunas === "1";
+  const list = all.filter((d) => d.kind === kind && (showPaid || d.status !== "paid"));
+  const open = all.filter((d) => d.status !== "paid");
+  const sum = (k: string) => open.filter((d) => d.kind === k).reduce((s, d) => s + d.remaining, 0);
+  const wsName = new Map(memberships.map((m) => [m.workspaceId, m.name]));
+  const q = (extra: Record<string, string | undefined>) => {
+    const p = new URLSearchParams();
+    const merged = { ws, jenis: sp.jenis, lunas: sp.lunas, ...extra };
+    for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
+    const s = p.toString();
+    return s ? `/hutang?${s}` : "/hutang";
+  };
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageHeader
+        title="Hutang piutang"
+        back="/menu"
+        action={<Link href={`/hutang/baru${ws ? `?ws=${ws}` : ""}`} className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white">+ Catat</Link>}
+      />
+      <WorkspaceTabs basePath="/hutang" workspaces={memberships} selectedId={ws} />
+      <div className="grid grid-cols-2 gap-3">
+        <Link href={q({ jenis: undefined })}>
+          <Card className={cx(kind === "receivable" && "border-primary")}>
+            <div className="text-xs text-muted">Piutang (orang berhutang ke kamu)</div>
+            <Money value={sum("receivable")} className="font-bold text-income" />
+          </Card>
+        </Link>
+        <Link href={q({ jenis: "hutang" })}>
+          <Card className={cx(kind === "payable" && "border-primary")}>
+            <div className="text-xs text-muted">Hutang (kamu berhutang)</div>
+            <Money value={sum("payable")} className="font-bold text-expense" />
+          </Card>
+        </Link>
+      </div>
+      {list.length === 0 ? (
+        <Empty>{kind === "receivable" ? "Tidak ada piutang yang belum dibayar." : "Tidak ada hutang yang belum dibayar."}</Empty>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+          {list.map((d) => (
+            <li key={d.id}>
+              <Link href={`/hutang/${d.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-line/40">
+                <div className="flex-1">
+                  <div className="font-medium">{d.contactName}</div>
+                  <div className="text-xs text-muted">
+                    {DEBT_STATUS_LABEL[d.status]}
+                    {d.overdue && <span className="font-semibold text-expense"> · Jatuh tempo {d.dueOn}</span>}
+                    {!ws && memberships.length > 1 && ` · ${wsName.get(d.workspaceId)}`}
+                    {d.description && ` · ${d.description}`}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <Money value={d.remaining} className="font-semibold" />
+                  {d.paid > 0 && <div className="text-xs text-muted">dari <Money value={d.amount} /></div>}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={q({ lunas: showPaid ? undefined : "1" })} className="block text-center text-sm text-primary">
+        {showPaid ? "Sembunyikan yang sudah lunas" : "Tampilkan juga yang sudah lunas"}
+      </Link>
+    </div>
+  );
+}

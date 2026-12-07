@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RenameWorkspaceForm } from "@/components/business-forms";
+import { Alert, Card, Money, PageHeader, cx } from "@/components/ui";
+import { monthName } from "@/lib/dates";
+import { requireUser } from "@/server/auth";
+import { getBusinessOverview } from "@/server/business";
+import { AppError } from "@/server/errors";
+
+export const metadata = { title: "Ringkasan usaha" };
+
+function Row({ label, value, strong, minus, hint }: { label: string; value: number; strong?: boolean; minus?: boolean; hint?: string }) {
+  return (
+    <div className={cx("flex items-baseline justify-between py-1.5", strong && "border-t border-line font-semibold")}>
+      <span>
+        {minus && <span className="text-muted">− </span>}
+        {label}
+        {hint && <span className="block text-xs font-normal text-muted">{hint}</span>}
+      </span>
+      <Money value={value} className={cx(strong && value < 0 && "text-expense")} />
+    </div>
+  );
+}
+
+export default async function BusinessOverviewPage({
+  params, searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ bulan?: string; pesan?: string }>;
+}) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { user, db } = await requireUser();
+  const m = /^(\d{4})-(\d{2})$/.exec(sp.bulan ?? "");
+  let o;
+  try {
+    o = await getBusinessOverview(db, user.id, id, m ? { year: Number(m[1]), month: Number(m[2]) } : {});
+  } catch (err) {
+    if (err instanceof AppError) notFound();
+    throw err;
+  }
+  const prev = o.month === 1 ? `${o.year - 1}-12` : `${o.year}-${String(o.month - 1).padStart(2, "0")}`;
+  const next = o.month === 12 ? `${o.year + 1}-01` : `${o.year}-${String(o.month + 1).padStart(2, "0")}`;
+  const pl = o.pl;
+  const canManage = o.workspace.role === "owner" || o.workspace.role === "admin";
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageHeader title={o.workspace.name} back="/usaha" />
+      {sp.pesan === "baru" && (
+        <Alert tone="success">
+          Usaha dibuat dengan kategori usaha bawaan. Langkah berikutnya: <Link href="/wallet/baru" className="underline">tambah wallet usaha</Link> (misalnya &ldquo;Kas Warung&rdquo;).
+        </Alert>
+      )}
+
+      <div className="flex items-center justify-between">
+        <Link href={`/usaha/${id}?bulan=${prev}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line" aria-label="Bulan sebelumnya">←</Link>
+        <div className="font-semibold">{monthName(o.month)} {o.year}</div>
+        <Link href={`/usaha/${id}?bulan=${next}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line" aria-label="Bulan berikutnya">→</Link>
+      </div>
+
+      <Card>
+        <div className="mb-1 text-sm font-semibold">Laba rugi (basis kas)</div>
+        <div className="text-sm">
+          <Row label="Omzet" value={pl.revenue} />
+          <Row label="HPP (harga pokok)" value={pl.cogs} minus />
+          <Row label="Laba kotor" value={pl.grossProfit} strong />
+          <Row label="Biaya operasional" value={pl.opex} minus />
+          {(pl.otherIncome !== 0 || pl.otherExpense !== 0) && (
+            <>
+              <Row label="Pendapatan lain" value={pl.otherIncome} />
+              <Row label="Beban lain" value={pl.otherExpense} minus />
+            </>
+          )}
+          <Row label="Pajak" value={pl.tax} minus />
+          <Row label="Laba bersih" value={pl.netProfit} strong />
+          <div className="flex justify-between pt-1 text-muted">
+            <span>Margin laba</span>
+            <span data-testid="margin">{pl.marginPct === null ? "—" : `${pl.marginPct.toLocaleString("id-ID")}%`}</span>
+          </div>
+        </div>
+      </Card>
+      {o.uncategorized > 0 && (
+        <Alert tone="warn">{o.uncategorized} transaksi bulan ini masih &ldquo;Belum dikategorikan&rdquo;. Kategorikan supaya laba rugi akurat.</Alert>
+      )}
+
+      <Card className="text-sm">
+        <div className="mb-1 font-semibold">Uang pemilik</div>
+        <Row label="Modal disetor bulan ini" value={o.capitalThisPeriod} hint="Bukan omzet" />
+        <Row label="Prive (diambil untuk pribadi) bulan ini" value={o.drawThisPeriod} hint="Bukan biaya usaha" />
+        <Row label="Hutang usaha ke pemilik" value={o.ownerLoanOutstanding} hint="Sisa pinjaman pemilik yang belum dikembalikan" />
+        <Row label="Total uang pribadi di usaha" value={o.personalMoneyInBusiness} strong hint="Modal + pinjaman − prive − pengembalian (sejak awal)" />
+      </Card>
+
+      <Card className="text-sm">
+        <div className="mb-1 font-semibold">Arus kas usaha bulan ini</div>
+        <Row label="Uang masuk" value={o.cashIn} hint="Termasuk transfer masuk & setoran modal" />
+        <Row label="Uang keluar" value={o.cashOut} minus />
+        <Row label="Saldo semua wallet usaha sekarang" value={o.balance} strong />
+      </Card>
+
+      <Link href={`/hutang?ws=${id}`}>
+        <Card className="text-sm hover:bg-line/40">
+          <div className="mb-1 font-semibold">Hutang piutang berjalan →</div>
+          <div className="flex justify-between py-1"><span>Piutang belum dibayar ({o.receivableCount})</span><Money value={o.receivable} /></div>
+          <div className="flex justify-between py-1"><span>Hutang belum dibayar ({o.payableCount})</span><Money value={o.payable} /></div>
+          <p className="text-xs text-muted">Piutang baru masuk omzet saat benar-benar dibayar.</p>
+        </Card>
+      </Link>
+
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <Link href={`/?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Beranda usaha</Link>
+        <Link href={`/transaksi?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Transaksi usaha</Link>
+        <Link href={`/kategori?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Kategori usaha</Link>
+        <Link href="/wallet/baru" className="rounded-xl border border-line bg-card px-3 py-2 text-center">+ Wallet usaha</Link>
+      </div>
+
+      {canManage && (
+        <details className="rounded-2xl border border-line bg-card p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Pengaturan usaha</summary>
+          <div className="mt-3"><RenameWorkspaceForm workspaceId={id} name={o.workspace.name} /></div>
+        </details>
+      )}
+    </div>
+  );
+}

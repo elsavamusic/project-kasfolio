@@ -1,0 +1,194 @@
+"use client";
+import { useActionState, useMemo, useState } from "react";
+import { saveTransactionAction, type ActionResult } from "@/app/actions";
+import { Alert, Button, Field, cx, inputClass } from "./ui";
+
+export type WalletOption = { id: string; name: string; workspaceId: string; workspaceName: string; workspaceType?: "personal" | "business" };
+
+/** Jenis transfer yang masuk akal untuk pasangan wallet ini (Blueprint F.5). */
+const KIND_OPTIONS = {
+  intoBusiness: [
+    ["regular", "Transfer biasa"],
+    ["capital_injection", "Setoran modal (bukan omzet)"],
+    ["owner_loan", "Pinjaman pemilik (jadi hutang usaha)"],
+  ],
+  toPersonal: [
+    ["regular", "Transfer biasa"],
+    ["owner_draw", "Prive / ambil untuk pribadi (bukan biaya)"],
+    ["loan_repayment", "Pengembalian pinjaman pemilik"],
+  ],
+} as const;
+export type CategoryOption = { id: string; name: string; kind: "income" | "expense"; workspaceId: string; parentName?: string };
+
+type Mode = "expense" | "income" | "transfer";
+
+export type TxFormInitial = {
+  id?: string;
+  transferId?: string;
+  version?: number;
+  mode: Mode;
+  walletId?: string;
+  toWalletId?: string;
+  categoryId?: string;
+  amount?: string;
+  fee?: string;
+  kind?: string;
+  date: string;
+  time: string;
+  description?: string;
+  notes?: string;
+};
+
+export function TxForm({
+  wallets, categories, initial, idempotencyKey, lockMode, showWorkspace,
+}: {
+  wallets: WalletOption[];
+  categories: CategoryOption[];
+  initial: TxFormInitial;
+  idempotencyKey?: string;
+  lockMode?: boolean;
+  showWorkspace?: boolean;
+}) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
+  const [mode, setMode] = useState<Mode>(initial.mode);
+  const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
+  const [fromId, setFromId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
+  const [toId, setToId] = useState(initial.toWalletId ?? wallets[1]?.id ?? "");
+  const [kind, setKind] = useState(initial.kind ?? "regular");
+  const fromW = wallets.find((w) => w.id === fromId);
+  const toW = wallets.find((w) => w.id === toId);
+  const kindOptions =
+    fromW?.workspaceType === "personal" && toW?.workspaceType === "business"
+      ? KIND_OPTIONS.intoBusiness
+      : fromW?.workspaceType === "business" && toW?.workspaceType === "personal"
+        ? KIND_OPTIONS.toPersonal
+        : null;
+  const effectiveKind = kindOptions?.some(([v]) => v === kind) ? kind : "regular";
+
+  const wallet = wallets.find((w) => w.id === walletId);
+  // Kategori hanya dari workspace wallet terpilih dan jenis yang sesuai (AC-43).
+  const cats = useMemo(
+    () => categories.filter((c) => mode !== "transfer" && c.kind === mode && c.workspaceId === wallet?.workspaceId),
+    [categories, mode, wallet?.workspaceId],
+  );
+  const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : "";
+  const err = (f: string) => (state.field === f ? state.error : undefined);
+  const label = (w: WalletOption) => (showWorkspace ? `${w.name} (${w.workspaceName})` : w.name);
+
+  if (wallets.length === 0) {
+    return <Alert tone="info">Belum ada wallet aktif. Tambahkan wallet dulu di menu Wallet.</Alert>;
+  }
+
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="mode" value={mode} />
+      {initial.id && <input type="hidden" name="id" value={initial.id} />}
+      {initial.transferId && <input type="hidden" name="transferId" value={initial.transferId} />}
+      {initial.version !== undefined && <input type="hidden" name="version" value={initial.version} />}
+      {idempotencyKey && <input type="hidden" name="idempotencyKey" value={idempotencyKey} />}
+
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-line/60 p-1">
+        {(["expense", "income", "transfer"] as Mode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            disabled={lockMode && m !== mode}
+            onClick={() => setMode(m)}
+            className={cx(
+              "rounded-lg py-2 text-sm font-semibold disabled:opacity-40",
+              mode === m ? "bg-card shadow" : "text-muted",
+              mode === m && m === "expense" && "text-expense",
+              mode === m && m === "income" && "text-income",
+            )}
+          >
+            {m === "expense" ? "Keluar" : m === "income" ? "Masuk" : "Transfer"}
+          </button>
+        ))}
+      </div>
+
+      {state.error && !state.field && <Alert>{state.error}</Alert>}
+
+      <Field label="Nominal" error={err("amount")} hint="Contoh: 25000, 25.000, atau 25rb">
+        <div className="flex items-center rounded-xl border border-line bg-card px-3 focus-within:border-primary">
+          <span className="text-muted">Rp</span>
+          <input
+            name="amount"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={initial.amount}
+            required
+            className="w-full bg-transparent px-2 py-3 text-2xl font-bold outline-none num"
+            placeholder="0"
+          />
+        </div>
+      </Field>
+
+      {mode === "transfer" ? (
+        <>
+          <Field label="Dari wallet" error={err("fromWalletId")}>
+            <select name="fromWalletId" value={fromId} onChange={(e) => setFromId(e.target.value)} className={inputClass}>
+              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
+            </select>
+          </Field>
+          <Field label="Ke wallet" error={err("toWalletId")}>
+            <select name="toWalletId" value={toId} onChange={(e) => setToId(e.target.value)} className={inputClass}>
+              <option value="">Pilih wallet tujuan</option>
+              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
+            </select>
+          </Field>
+          <input type="hidden" name="kind" value={effectiveKind} />
+          {kindOptions && (
+            <Field label="Jenis transfer pribadi ↔ usaha" error={err("kind")} hint="Menentukan bagaimana uang ini dicatat di laporan usaha">
+              <select value={effectiveKind} onChange={(e) => setKind(e.target.value)} className={inputClass} aria-label="Jenis transfer">
+                {kindOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </Field>
+          )}
+          <Field label="Biaya admin (opsional)" error={err("fee")} hint="Dicatat sebagai pengeluaran terpisah di wallet asal">
+            <input name="fee" inputMode="decimal" defaultValue={initial.fee} className={inputClass} placeholder="0" />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label="Wallet" error={err("walletId")}>
+            <select name="walletId" value={walletId} onChange={(e) => setWalletId(e.target.value)} className={inputClass}>
+              {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
+            </select>
+          </Field>
+          <Field label="Kategori" error={err("categoryId")}>
+            <select name="categoryId" value={selectedCat} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} required>
+              <option value="">Pilih kategori</option>
+              {cats.map((c) => (
+                <option key={c.id} value={c.id}>{c.parentName ? `${c.parentName} › ${c.name}` : c.name}</option>
+              ))}
+            </select>
+          </Field>
+        </>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tanggal" error={err("date")}>
+          <input type="date" name="date" defaultValue={initial.date} required className={inputClass} />
+        </Field>
+        <Field label="Jam">
+          <input type="time" name="time" defaultValue={initial.time} className={inputClass} />
+        </Field>
+      </div>
+
+      <Field label="Deskripsi (opsional)" error={err("description")}>
+        <input name="description" maxLength={200} defaultValue={initial.description} className={inputClass} placeholder="Contoh: Makan siang" />
+      </Field>
+
+      {mode !== "transfer" && (
+        <Field label="Catatan (opsional)" error={err("notes")}>
+          <textarea name="notes" maxLength={1000} rows={2} defaultValue={initial.notes} className={inputClass} />
+        </Field>
+      )}
+
+      <Button type="submit" disabled={pending} className="w-full py-3">
+        {pending ? "Menyimpan..." : "Simpan"}
+      </Button>
+    </form>
+  );
+}

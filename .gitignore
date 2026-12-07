@@ -1,0 +1,49 @@
+# ============================================
+# .gitignore Kasfolio
+# File/folder di bawah ini TIDAK ikut ke Git.
+# Tanda ! artinya "kecuali".
+# ============================================
+
+# Rahasia (JANGAN PERNAH di-commit)
+.env
+.env.*
+!.env.example
+
+# Library hasil install (bisa dipasang ulang dengan npm install)
+node_modules/
+
+# Hasil build Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Vercel dan Supabase lokal
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# File sistem dan editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Log dan hasil test
+*.log
+npm-debug.log*
+coverage/
+
+# Data keuangan asli untuk uji impor (simpan di luar repo)
+data-pribadi/
+*.xlsx
+*.csv
+!docs/**/*.csv
+!public/templates/*.xlsx
+!public/templates/*.csv
+
+# Database lokal development (PGlite)
+.data/

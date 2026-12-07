@@ -1,0 +1,174 @@
+"use client";
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  archiveCategoryAction, deleteCategoryAction, deleteRuleAction, mergeCategoryAction, saveCategoryAction, type ActionResult,
+} from "@/app/actions";
+import { Alert, Button, Dot, Field, cx, inputClass } from "./ui";
+
+type Cat = { id: string; name: string; kind: "income" | "expense"; color: string; systemKey: string | null; archivedAt: Date | null; parentId: string | null; reportGroup: string };
+type Node = Cat & { children: Cat[] };
+type Rule = { id: string; keyword: string; categoryName: string; source: string };
+
+/** Kelompok laba rugi untuk kategori usaha (Blueprint F.6). */
+const GROUPS: Record<"income" | "expense", Array<[string, string]>> = {
+  income: [["revenue", "Omzet"], ["other_income", "Pendapatan lain"]],
+  expense: [["cogs", "HPP (bahan, kemasan)"], ["opex", "Biaya operasional"], ["tax", "Pajak"], ["other_expense", "Beban lain"]],
+};
+const GROUP_LABEL: Record<string, string> = Object.fromEntries([...GROUPS.income, ...GROUPS.expense]);
+
+const COLORS = ["#F97316", "#0EA5E9", "#A855F7", "#EAB308", "#EF4444", "#16A34A", "#EC4899", "#64748B"];
+
+export function CategoryManager({ workspaceId, business = false, tree, rules }: { workspaceId: string; business?: boolean; tree: Node[]; rules: Rule[] }) {
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [state, action, pending] = useActionState<ActionResult, FormData>(saveCategoryAction, {});
+  const [busy, start] = useTransition();
+  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [mergeTarget, setMergeTarget] = useState("");
+  const router = useRouter();
+
+  const list = tree.filter((c) => c.kind === kind);
+  const active = list.filter((c) => !c.archivedAt);
+  const archived = list.flatMap((c) => [c, ...c.children]).filter((c) => c.archivedAt);
+  const flat = active.flatMap((c) => [c, ...c.children.filter((k) => !k.archivedAt)]);
+  const sel = flat.find((c) => c.id === selected) ?? archived.find((c) => c.id === selected);
+
+  const run = (fn: () => Promise<ActionResult>, ok?: string) =>
+    start(async () => {
+      const r = await fn();
+      if (r.error) setMsg({ tone: "error", text: r.error });
+      else {
+        setMsg({ tone: "success", text: r.message ?? ok ?? "Berhasil." });
+        setSelected(null);
+        setMergeTarget("");
+      }
+      router.refresh();
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
+        {(["expense", "income"] as const).map((k) => (
+          <button key={k} type="button" onClick={() => { setKind(k); setSelected(null); }}
+            className={cx("rounded-lg py-2 text-sm font-semibold", kind === k ? "bg-card shadow" : "text-muted")}>
+            {k === "expense" ? "Pengeluaran" : "Pemasukan"}
+          </button>
+        ))}
+      </div>
+
+      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+        {active.map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => setSelected(c.id === selected ? null : c.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-line/40">
+              <Dot color={c.color} /> <span className="flex-1">{c.name}</span>
+              {business && <span className="text-xs text-muted">{GROUP_LABEL[c.reportGroup]}</span>}
+              {c.systemKey && <span className="text-xs text-muted">sistem</span>}
+            </button>
+            {c.children.filter((k) => !k.archivedAt).map((k) => (
+              <button key={k.id} type="button" onClick={() => setSelected(k.id === selected ? null : k.id)} className="flex w-full items-center gap-3 py-2 pl-9 pr-3 text-left text-sm hover:bg-line/40">
+                <Dot color={k.color} /> <span className="flex-1">{k.name}</span>
+              </button>
+            ))}
+          </li>
+        ))}
+      </ul>
+
+      {sel && (
+        <div className="space-y-3 rounded-2xl border border-primary/40 bg-card p-4">
+          <div className="font-semibold">Kategori: {sel.name}</div>
+          {sel.archivedAt ? (
+            <Button variant="secondary" disabled={busy} onClick={() => run(() => archiveCategoryAction(sel.id, false), "Kategori diaktifkan lagi.")}>Aktifkan lagi</Button>
+          ) : (
+            <>
+              <form action={action} className="flex flex-wrap gap-2">
+                <input type="hidden" name="id" value={sel.id} />
+                <input type="hidden" name="kind" value={sel.kind} />
+                <input name="name" defaultValue={sel.name} maxLength={50} className={inputClass} aria-label="Nama kategori" />
+                {business && !sel.parentId && (
+                  <select name="reportGroup" defaultValue={sel.reportGroup} className={inputClass} aria-label="Kelompok laporan">
+                    {GROUPS[sel.kind].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                )}
+                <Button type="submit" variant="secondary" disabled={pending}>Simpan</Button>
+              </form>
+              {!sel.systemKey && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" disabled={busy} onClick={() => run(() => archiveCategoryAction(sel.id, true), "Kategori diarsipkan.")}>Arsipkan</Button>
+                  <Button variant="danger" disabled={busy} onClick={() => run(() => deleteCategoryAction(sel.id), "Kategori dihapus.")}>Hapus</Button>
+                </div>
+              )}
+              {!sel.systemKey && (
+                <div className="flex gap-2">
+                  <select value={mergeTarget} onChange={(e) => setMergeTarget(e.target.value)} className={inputClass} aria-label="Gabungkan ke">
+                    <option value="">Gabungkan ke kategori...</option>
+                    {flat.filter((c) => c.id !== sel.id && c.parentId !== sel.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <Button variant="secondary" disabled={!mergeTarget || busy} onClick={() => run(() => mergeCategoryAction(sel.id, mergeTarget))}>Gabung</Button>
+                </div>
+              )}
+              <p className="text-xs text-muted">Kategori yang sudah dipakai tidak bisa dihapus. Pilih Arsipkan atau Gabungkan supaya laporan tetap benar.</p>
+            </>
+          )}
+        </div>
+      )}
+
+      <form action={action} className="space-y-3 rounded-2xl border border-line bg-card p-4" key={state.message}>
+        <div className="font-semibold">Tambah kategori {kind === "expense" ? "pengeluaran" : "pemasukan"}</div>
+        {state.error && <Alert>{state.error}</Alert>}
+        {state.message && <Alert tone="success">{state.message}</Alert>}
+        <input type="hidden" name="workspaceId" value={workspaceId} />
+        <input type="hidden" name="kind" value={kind} />
+        <Field label="Nama"><input name="name" required maxLength={50} className={inputClass} /></Field>
+        {business && (
+          <Field label="Masuk laporan laba rugi sebagai" hint="Subkategori otomatis ikut kelompok induknya">
+            <select name="reportGroup" key={kind} className={inputClass} defaultValue={kind === "income" ? "revenue" : "opex"}>
+              {GROUPS[kind].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label="Jadikan subkategori dari (opsional)">
+          <select name="parentId" className={inputClass}>
+            <option value="">— Kategori utama —</option>
+            {active.filter((c) => !c.systemKey).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {COLORS.map((c, i) => (
+            <label key={c}>
+              <input type="radio" name="color" value={c} defaultChecked={i === 0} className="peer sr-only" />
+              <span className="block size-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-primary" style={{ background: c }} />
+            </label>
+          ))}
+        </div>
+        <Button type="submit" disabled={pending}>{pending ? "Menyimpan..." : "Tambah"}</Button>
+      </form>
+
+      {archived.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm text-muted">Diarsipkan ({archived.length})</summary>
+          <ul className="mt-2 space-y-1">
+            {archived.map((c) => (
+              <li key={c.id}><button type="button" className="text-sm text-primary" onClick={() => setSelected(c.id)}>{c.name}</button></li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <details className="rounded-2xl border border-line bg-card p-4">
+        <summary className="cursor-pointer font-semibold">Aturan otomatis ({rules.length})</summary>
+        <p className="my-2 text-sm text-muted">Dipakai saat impor: kalau deskripsi mengandung kata kunci, kategorinya diisi otomatis.</p>
+        <ul className="divide-y divide-line text-sm">
+          {rules.map((r) => (
+            <li key={r.id} className="flex items-center justify-between py-2">
+              <span>&ldquo;{r.keyword}&rdquo; → {r.categoryName} <span className="text-xs text-muted">({r.source === "default" ? "bawaan" : r.source === "learned" ? "dipelajari" : "buatan"})</span></span>
+              <button type="button" disabled={busy} onClick={() => run(() => deleteRuleAction(r.id), "Aturan dihapus.")} className="text-xs text-expense">Hapus</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
