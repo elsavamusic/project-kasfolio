@@ -136,14 +136,26 @@ export function Button({
     <button
       {...props}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center font-bold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center font-bold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/35 disabled:pointer-events-none",
+        loading ? "btn-loading-3d opacity-95" : "disabled:opacity-50",
         sizes[size],
         styles[variant],
         className,
       )}
     >
-      {loading ? <SpinnerIcon size={size === "sm" ? 14 : 16} /> : leftIcon ? <span className="inline-flex shrink-0">{leftIcon}</span> : null}
+      {loading ? (
+        <span className="inline-flex items-center gap-1.5" aria-hidden>
+          <span className="kf-3d-coin inline-flex size-5 items-center justify-center rounded-md bg-white/20 p-0.5 ring-1 ring-white/40">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icon.svg" alt="" className="size-full rounded-[3px] object-contain" />
+          </span>
+          <SpinnerIcon size={size === "sm" ? 13 : 15} />
+        </span>
+      ) : leftIcon ? (
+        <span className="inline-flex shrink-0">{leftIcon}</span>
+      ) : null}
       <span>{children}</span>
       {!loading && rightIcon ? <span className="inline-flex shrink-0">{rightIcon}</span> : null}
     </button>

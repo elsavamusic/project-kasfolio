@@ -11,6 +11,7 @@ import {
   CameraIcon,
   CheckIcon,
   PlusIcon,
+  SpinnerIcon,
 } from "./icons";
 import { MiniTutorial } from "./mini-tutorial";
 import { ModernDatePicker } from "./modern-date-picker";
@@ -625,12 +626,24 @@ export function TxForm({
           <button
             type="submit"
             disabled={pending}
+            aria-busy={pending || undefined}
             className={cx(
-              "inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-bold transition-all duration-150 disabled:pointer-events-none disabled:opacity-50",
+              "inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-bold transition-all duration-150 disabled:pointer-events-none",
+              pending ? "btn-loading-3d opacity-95" : "disabled:opacity-50",
               modeMeta.submit,
             )}
           >
-            <CheckIcon size={18} />
+            {pending ? (
+              <span className="inline-flex items-center gap-1.5" aria-hidden>
+                <span className="kf-3d-coin inline-flex size-5 items-center justify-center rounded-md bg-white/20 p-0.5 ring-1 ring-white/40">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/icon.svg" alt="" className="size-full rounded-[3px] object-contain" />
+                </span>
+                <SpinnerIcon size={16} />
+              </span>
+            ) : (
+              <CheckIcon size={18} />
+            )}
             <span>{pending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : modeMeta.label}</span>
           </button>
 

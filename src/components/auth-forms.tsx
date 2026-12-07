@@ -161,7 +161,7 @@ function DemoLoginForm() {
         </span>
       </div>
 
-      <Button type="submit" disabled={loading} variant="success" className="w-full py-3.5">
+      <Button type="submit" loading={loading} variant="success" className="w-full py-3.5">
         {loading ? "Memproses..." : "⚡ Masuk Demo Sekarang"}
       </Button>
 
@@ -379,7 +379,7 @@ function DemoRegisterForm() {
         />
       </Field>
 
-      <Button type="submit" disabled={loading} variant="success" className="w-full py-3.5">
+      <Button type="submit" loading={loading} variant="success" className="w-full py-3.5">
         {loading ? "Memproses..." : "⚡ Buat Akun Demo & Masuk"}
       </Button>
 

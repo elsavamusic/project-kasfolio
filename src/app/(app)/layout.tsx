@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
 import { VerifiedBadge } from "@/components/icons";
+import { RouteTransitionLoader } from "@/components/kasfolio-loader-3d";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { SignOutButton } from "@/components/sign-out";
 import { requireUser } from "@/server/auth";
@@ -123,6 +124,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Suspense>
       </div>
       <OnboardingTour userName={firstName} />
+      <Suspense fallback={null}>
+        <RouteTransitionLoader />
+      </Suspense>
     </div>
   );
 }

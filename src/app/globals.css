@@ -246,6 +246,54 @@ select::picker-icon {
   box-shadow: 0 0 5px rgba(10, 104, 244, 0.35);
 }
 
+/* 3D Kasfolio Loading Animations */
+@keyframes kf-3d-float {
+  0%, 100% {
+    transform: perspective(360px) rotateY(-14deg) rotateX(6deg) translateY(0px) scale(1);
+    box-shadow: 0 8px 18px rgba(10, 104, 244, 0.32), 0 3px 0 #074BB3;
+  }
+  50% {
+    transform: perspective(360px) rotateY(14deg) rotateX(-4deg) translateY(-3px) scale(1.04);
+    box-shadow: 0 14px 26px rgba(10, 104, 244, 0.42), 0 4px 0 #074BB3;
+  }
+}
+
+@keyframes kf-btn-sheen {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes kf-top-bar {
+  0% { transform: translateX(-100%) scaleX(0.35); }
+  50% { transform: translateX(25%) scaleX(0.65); }
+  100% { transform: translateX(120%) scaleX(0.35); }
+}
+
+.kf-3d-coin {
+  transform-style: preserve-3d;
+  animation: kf-3d-float 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.kf-top-bar-track {
+  animation: kf-top-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.btn-loading-3d {
+  position: relative;
+  overflow: hidden;
+  transform: translateY(1px);
+}
+
+.btn-loading-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+  animation: kf-btn-sheen 1.25s ease-in-out infinite;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-sheet-up,
@@ -255,7 +303,10 @@ select::picker-icon {
   .animate-dot-ripple,
   .fab-glow,
   .dev-glow-text,
-  .dev-glow-dot {
+  .dev-glow-dot,
+  .kf-3d-coin,
+  .kf-top-bar-track,
+  .btn-loading-3d::after {
     animation: none !important;
     transition: none !important;
   }
