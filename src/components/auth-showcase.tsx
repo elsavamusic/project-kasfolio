@@ -77,7 +77,12 @@ export function AuthShowcasePanel() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="Kasfolio" className="size-10 rounded-xl shadow-[0_4px_14px_rgba(10,104,244,0.22)]" />
         <div>
-          <div className="text-base font-extrabold tracking-tight text-text">Kasfolio</div>
+          <div className="flex items-center gap-2">
+            <span className="text-base font-extrabold tracking-tight text-text">Kasfolio</span>
+            <span className="rounded-full border border-primary/25 bg-primary-soft px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-primary">
+              Demo
+            </span>
+          </div>
           <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">FINANCE CONTROL CENTER</div>
         </div>
       </div>

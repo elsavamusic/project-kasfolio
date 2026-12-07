@@ -247,9 +247,10 @@ export default async function MenuPage() {
         </section>
       ))}
 
-      <div className="pt-2">
-        <SignOutButton />
-      </div>
+      <section className="space-y-2.5 pt-1">
+        <h2 className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">Sesi Akun</h2>
+        <SignOutButton variant="menu" />
+      </section>
     </div>
   );
 }

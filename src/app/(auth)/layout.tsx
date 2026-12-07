@@ -20,7 +20,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
               className="fab-glow size-12 rounded-2xl"
             />
             <div className="text-left">
-              <div className="text-2xl font-extrabold leading-tight tracking-tight text-text">Kasfolio</div>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-extrabold leading-tight tracking-tight text-text">Kasfolio</span>
+                <span className="rounded-full border border-primary/25 bg-primary-soft px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+                  Demo
+                </span>
+              </div>
               <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted">
                 PERSONAL &amp; BUSINESS FINANCE
               </div>

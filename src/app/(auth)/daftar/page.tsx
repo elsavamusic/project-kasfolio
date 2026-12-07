@@ -9,9 +9,9 @@ export default function Page() {
     <>
       <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5">
         <Link href="/login" className="rounded-xl py-2 text-center text-sm font-bold text-muted transition hover:text-text">
-          Masuk
+          Masuk Demo
         </Link>
-        <span className="rounded-xl bg-primary py-2 text-center text-sm font-bold text-white shadow-xs">Daftar Akun</span>
+        <span className="rounded-xl bg-primary py-2 text-center text-sm font-bold text-white shadow-xs">Buat Akun Demo</span>
       </div>
       <h1 className="sr-only">Daftar</h1>
       <Suspense>

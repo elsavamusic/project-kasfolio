@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
 import { VerifiedBadge } from "@/components/icons";
 import { OnboardingTour } from "@/components/onboarding-tour";
+import { SignOutButton } from "@/components/sign-out";
 import { requireUser } from "@/server/auth";
 
 function initialsOf(name: string): string {
@@ -38,27 +39,37 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" className="size-7 rounded-lg shadow-xs" />
           <span>Kasfolio</span>
-        </Link>
-        <Link
-          href="/pengaturan"
-          className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1.5 pr-3 transition hover:border-primary/40 hover:bg-primary-soft active:scale-95"
-        >
-          <span className="relative flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-[#1778FF] to-primary text-[11px] font-extrabold text-white">
-            {initials}
-            <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-income" />
-          </span>
-          <span className="flex max-w-[125px] items-center gap-1 text-xs font-bold text-text">
-            <span className="truncate">{firstName}</span>
-            <VerifiedBadge size={14} />
+          <span className="rounded-full border border-primary/25 bg-primary-soft px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-primary">
+            Demo
           </span>
         </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/pengaturan"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1.5 pr-3 transition hover:border-primary/40 hover:bg-primary-soft active:scale-95"
+          >
+            <span className="relative flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-[#1778FF] to-primary text-[11px] font-extrabold text-white">
+              {initials}
+              <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-income" />
+            </span>
+            <span className="flex max-w-[110px] items-center gap-1 text-xs font-bold text-text">
+              <span className="truncate">{firstName}</span>
+              <VerifiedBadge size={14} />
+            </span>
+          </Link>
+          <SignOutButton variant="icon" />
+        </div>
       </header>
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:block md:border-r md:border-line md:py-7 md:pr-6">
         <Link href="/" className="mb-5 flex items-center gap-2.5 px-2 text-xl font-extrabold tracking-tight text-text">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" className="size-8 rounded-lg shadow-xs" /> Kasfolio
+          <img src="/icon.svg" alt="" className="size-8 rounded-lg shadow-xs" />
+          <span>Kasfolio</span>
+          <span className="rounded-full border border-primary/25 bg-primary-soft px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+            Demo
+          </span>
         </Link>
 
         {/* Kartu Identitas User Login */}
@@ -83,7 +94,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Suspense fallback={null}>
             <BottomNav />
           </Suspense>
-          <div className="mt-8 border-t border-line px-2 pt-4 text-xs leading-relaxed">
+          <div className="mt-3 border-t border-line pt-2">
+            <SignOutButton variant="sidebar" />
+          </div>
+          <div className="mt-6 border-t border-line px-2 pt-4 text-xs leading-relaxed">
             <div className="flex items-center gap-1.5 font-extrabold text-text">
               <span className="dev-glow-dot size-1.5 rounded-full bg-[#0EA5E9]" aria-hidden />
               <span>Kasfolio</span>
