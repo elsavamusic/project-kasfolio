@@ -1,4 +1,5 @@
 import { ChangePasswordForm, ProfileForm } from "@/components/profile-form";
+import { VerifiedBadge } from "@/components/icons";
 import { ReplayOnboardingButton } from "@/components/onboarding-tour";
 import { SignOutButton } from "@/components/sign-out";
 import { Card, PageHeader } from "@/components/ui";
@@ -33,7 +34,10 @@ export default async function SettingsPage() {
           <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-white bg-income" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-lg font-extrabold text-text">{user.name}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-lg font-extrabold text-[#0F172A]">{user.name}</span>
+            <VerifiedBadge size={18} />
+          </div>
           <div className="truncate text-sm text-muted">{displayHandle}</div>
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-income">
             ● Akun aktif &amp; terverifikasi

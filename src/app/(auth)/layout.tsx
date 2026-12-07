@@ -36,7 +36,9 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
           <footer className="mt-7 text-center text-xs leading-relaxed text-muted">
             <div>Designed &amp; developed by</div>
-            <div className="font-bold text-text">Yudha Maulana Wibisono</div>
+            <div className="dev-glow-text mt-0.5 text-sm font-extrabold tracking-tight">
+              Yudha Maulana Wibisono
+            </div>
           </footer>
         </div>
       </main>

@@ -2,8 +2,10 @@
 import { useActionState, useEffect, useState } from "react";
 import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "./icons";
 import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
+import { Stepper, type StepItem } from "./stepper";
 import { Alert, Button, Field, WALLET_TYPE_LABEL, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
 
@@ -162,50 +164,23 @@ export function WalletForm({
       <input type="hidden" name="workspaceId" value={workspaceId} />
       {state.error && !state.field && <Alert>{state.error}</Alert>}
 
-      {/* 3-Step Visual Stepper untuk mode Tambah Wallet Baru */}
+      {/* 3-Step Visual Stepper standar untuk Tambah Wallet Baru */}
       {!isEdit && (
-        <ol className="grid grid-cols-3 gap-2" aria-label="Langkah tambah wallet">
-          {(
+        <Stepper
+          ariaLabel="Langkah tambah wallet"
+          currentStep={step}
+          onSelectStep={(id) => {
+            if (id === 3) goToReview();
+            else setStep(id as 1 | 2 | 3);
+          }}
+          steps={
             [
-              { id: 1 as const, short: "Jenis", title: "1. Jenis Wallet" },
-              { id: 2 as const, short: "Info & Saldo", title: "2. Info & Saldo" },
-              { id: 3 as const, short: "Tinjau", title: "3. Tinjau & Simpan" },
-            ]
-          ).map((s) => {
-            const active = step === s.id;
-            const done = step > s.id;
-            return (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (s.id === 3) goToReview();
-                    else setStep(s.id);
-                  }}
-                  className={cx(
-                    "flex w-full flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center text-[11px] font-bold transition sm:flex-row sm:justify-start sm:gap-2 sm:px-3 sm:text-left sm:text-xs",
-                    active
-                      ? "border-primary bg-primary-soft text-primary shadow-[0_2px_10px_rgba(10,104,244,0.12)]"
-                      : done
-                        ? "border-income/30 bg-[#ECFDF5] text-income"
-                        : "border-line bg-surface text-muted hover:border-primary/30 hover:text-text",
-                  )}
-                >
-                  <span
-                    className={cx(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold",
-                      active ? "bg-primary text-white" : done ? "bg-income text-white" : "bg-line text-muted",
-                    )}
-                  >
-                    {done ? "✓" : s.id}
-                  </span>
-                  <span className="sm:hidden">{s.short}</span>
-                  <span className="hidden truncate sm:inline">{s.title}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+              { id: 1, shortTitle: "Jenis", title: "Pilih Jenis", description: "Pilih apakah wallet ini rekening bank, e-wallet, uang tunai, atau lainnya." },
+              { id: 2, shortTitle: "Info & Saldo", title: "Isi Detail", description: "Masukkan nama wallet, saldo saat ini, dan tanggal awal pencatatan." },
+              { id: 3, shortTitle: "Simpan", title: "Periksa & Simpan", description: "Pastikan data sudah benar lalu simpan wallet baru kamu." },
+            ] satisfies StepItem[]
+          }
+        />
       )}
 
       {/* Live Preview Kartu Wallet */}
@@ -279,8 +254,8 @@ export function WalletForm({
           </div>
           {!isEdit && (
             <div className="pt-1">
-              <Button type="button" onClick={() => setStep(2)} className="w-full">
-                Lanjut: Isi Nama &amp; Saldo Awal →
+              <Button type="button" rightIcon={<ArrowRightIcon size={15} />} onClick={() => setStep(2)} className="w-full">
+                Lanjut: Isi Nama &amp; Saldo Awal
               </Button>
             </div>
           )}
@@ -407,16 +382,16 @@ export function WalletForm({
           </Field>
 
           {isEdit ? (
-            <Button type="submit" disabled={pending} className="w-full py-3.5">
-              {pending ? "Menyimpan perubahan..." : "✓ Simpan Perubahan Wallet"}
+            <Button type="submit" loading={pending} leftIcon={<CheckIcon size={16} />} className="w-full">
+              Simpan Perubahan Wallet
             </Button>
           ) : (
             <div className="flex items-center justify-between gap-2 pt-1">
-              <Button type="button" variant="secondary" onClick={() => setStep(1)}>
-                ← Jenis
+              <Button type="button" variant="secondary" leftIcon={<ArrowLeftIcon size={15} />} onClick={() => setStep(1)}>
+                Jenis
               </Button>
-              <Button type="button" onClick={goToReview} className="flex-1">
-                Lanjut: Tinjau &amp; Simpan →
+              <Button type="button" rightIcon={<ArrowRightIcon size={15} />} onClick={goToReview} className="flex-1">
+                Lanjut: Periksa &amp; Simpan
               </Button>
             </div>
           )}
@@ -468,11 +443,11 @@ export function WalletForm({
             </dl>
 
             <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
-              <Button type="button" variant="secondary" onClick={() => setStep(2)}>
-                ← Ubah Info
+              <Button type="button" variant="secondary" leftIcon={<ArrowLeftIcon size={15} />} onClick={() => setStep(2)}>
+                Ubah Info
               </Button>
-              <Button type="submit" disabled={pending} className="flex-1 py-3.5">
-                {pending ? "Menyimpan Wallet..." : "✓ Simpan Wallet Sekarang"}
+              <Button type="submit" loading={pending} leftIcon={<CheckIcon size={16} />} className="flex-1">
+                Simpan Wallet
               </Button>
             </div>
           </div>

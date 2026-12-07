@@ -207,6 +207,36 @@ select::picker-icon {
   animation: btn-pulse 2.8s ease-in-out infinite;
 }
 
+/* Elsavapick-style glowing developer signature */
+@keyframes dev-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes dev-glow-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(10, 104, 244, 0.35)) drop-shadow(0 0 10px rgba(14, 165, 233, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(10, 104, 244, 0.65)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.45));
+  }
+}
+
+.dev-glow-text {
+  background: linear-gradient(90deg, #0A68F4 0%, #0EA5E9 25%, #6366F1 50%, #0EA5E9 75%, #0A68F4 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: dev-shimmer 4.5s ease-in-out infinite, dev-glow-pulse 2.8s ease-in-out infinite;
+}
+
+.dev-glow-dot {
+  box-shadow: 0 0 8px rgba(14, 165, 233, 0.9), 0 0 14px rgba(10, 104, 244, 0.6);
+  animation: dot-ripple 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-sheet-up,
@@ -214,7 +244,9 @@ select::picker-icon {
   .animate-bar-grow,
   .animate-line-draw,
   .animate-dot-ripple,
-  .fab-glow {
+  .fab-glow,
+  .dev-glow-text,
+  .dev-glow-dot {
     animation: none !important;
     transition: none !important;
   }

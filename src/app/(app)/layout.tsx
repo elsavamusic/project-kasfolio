@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
+import { VerifiedBadge } from "@/components/icons";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { requireUser } from "@/server/auth";
 
@@ -11,10 +12,20 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function titleCaseName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
-  const initials = initialsOf(user.name || user.email);
-  const firstName = (user.name || user.email).split(" ")[0];
+  const displayName = titleCaseName(user.name || user.email.split("@")[0]);
+  const initials = initialsOf(displayName);
+  const firstName = displayName.split(" ")[0];
   const displayHandle = user.email.endsWith("@local.kasfolio")
     ? `@${user.email.replace("@local.kasfolio", "")}`
     : user.email;
@@ -36,7 +47,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {initials}
             <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-income" />
           </span>
-          <span className="max-w-[110px] truncate text-xs font-bold text-text">{firstName}</span>
+          <span className="flex max-w-[125px] items-center gap-1 text-xs font-bold text-text">
+            <span className="truncate">{firstName}</span>
+            <VerifiedBadge size={14} />
+          </span>
         </Link>
       </header>
 
@@ -57,7 +71,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-income" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold text-text">{user.name}</div>
+            <div className="flex items-center gap-1">
+              <span className="truncate text-sm font-extrabold text-[#0F172A]">{displayName}</span>
+              <VerifiedBadge size={15} />
+            </div>
             <div className="truncate text-[11px] text-muted">{displayHandle}</div>
           </div>
         </Link>
@@ -66,9 +83,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Suspense fallback={null}>
             <BottomNav />
           </Suspense>
-          <div className="mt-8 border-t border-line px-2 pt-4 text-xs leading-relaxed text-muted">
-            <div className="font-bold text-text">Kasfolio</div>
-            <div className="mt-0.5">Developed by Yudha Maulana Wibisono</div>
+          <div className="mt-8 border-t border-line px-2 pt-4 text-xs leading-relaxed">
+            <div className="flex items-center gap-1.5 font-extrabold text-text">
+              <span className="dev-glow-dot size-1.5 rounded-full bg-[#0EA5E9]" aria-hidden />
+              <span>Kasfolio</span>
+            </div>
+            <div className="mt-1 text-[11px] font-medium text-muted">Developed by</div>
+            <div className="dev-glow-text text-[12.5px] font-extrabold tracking-tight">
+              Yudha Maulana Wibisono
+            </div>
           </div>
         </div>
       </aside>
@@ -76,7 +99,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="min-w-0 animate-page-in px-4 pb-28 pt-5 md:px-0 md:pb-12 md:pt-7">
         {children}
         <footer className="mt-10 border-t border-line pt-4 text-center text-xs text-muted md:hidden">
-          Kasfolio · Developed by Yudha Maulana Wibisono
+          <span>Kasfolio · Developed by </span>
+          <span className="dev-glow-text font-extrabold">Yudha Maulana Wibisono</span>
         </footer>
       </main>
       <div className="md:hidden">
@@ -84,7 +108,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <BottomNav />
         </Suspense>
       </div>
-      <OnboardingTour />
+      <OnboardingTour userName={firstName} />
     </div>
   );
 }

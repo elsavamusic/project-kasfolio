@@ -16,7 +16,12 @@ export default async function ReceiptScanPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Scan Struk & Catat Satuan" back="/menu" />
+      <PageHeader
+        title="Scan Struk & Catat Satuan"
+        subtitle="Upload screenshot bukti transfer agar nominal, tanggal, dan penerima terisi otomatis."
+        back="/menu"
+        confirmUnsaved
+      />
       <ReceiptScanner
         wallets={wallets}
         categories={categories}

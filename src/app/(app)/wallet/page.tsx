@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { MiniTutorial } from "@/components/mini-tutorial";
 import { Alert, Card, Empty, Money, PageHeader, WALLET_TYPE_LABEL, cx } from "@/components/ui";
+import { WalletGuideButton, WalletHeroActions } from "@/components/wallet-guide-actions";
 import { requireUser } from "@/server/auth";
 import { listWallets } from "@/server/wallets";
 
@@ -94,19 +96,13 @@ export default async function WalletsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Wallet"
-        action={
-          <Link
-            href="/wallet/baru"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:text-sm"
-          >
-            + Tambah Wallet
-          </Link>
-        }
+        subtitle="Pantau saldo setiap rekening bank, e-wallet, dan uang tunai di satu tempat."
+        action={<WalletGuideButton />}
       />
 
       {/* Hero Summary Card — TOTAL SALDO SELURUH WALLET */}
       <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-white via-white to-primary-soft/55 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
               Total Saldo Seluruh Wallet
@@ -132,26 +128,15 @@ export default async function WalletsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/transaksi/baru?jenis=transfer"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface px-4 py-2 text-xs font-bold text-text transition hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[1px] sm:text-sm"
-            >
-              ⇄ Transfer Antar Wallet
-            </Link>
-            <Link
-              href="/wallet/baru"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.25)] transition hover:-translate-y-0.5 active:translate-y-[1px] sm:text-sm"
-            >
-              + Tambah Wallet
-            </Link>
-          </div>
+          <WalletHeroActions walletCount={active.length} firstWalletName={active[0]?.name} />
         </div>
       </Card>
 
       {active.some((w) => w.negativeWarning) && (
         <Alert tone="warn">Ada wallet dengan saldo negatif. Cek transaksi yang mungkin belum dicatat atau lakukan penyesuaian saldo.</Alert>
       )}
+
+      <MiniTutorial kind="wallet" />
 
       {active.length === 0 ? (
         <Empty>

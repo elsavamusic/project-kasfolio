@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { VerifiedBadge } from "./icons";
 import { Button, cx } from "./ui";
 
 const STORAGE_KEY = "kasfolio:onboarding:v1";
@@ -65,8 +66,9 @@ const MISSIONS: PracticeMission[] = [
   },
 ];
 
-export function OnboardingTour() {
+export function OnboardingTour({ userName }: { userName?: string }) {
   const pathname = usePathname();
+  const displayName = userName?.trim() || "Sahabat Kasfolio";
   const [mode, setMode] = useState<"hidden" | "welcome" | "practice" | "celebrate">("hidden");
   const [minimized, setMinimized] = useState(false);
   const [completed, setCompleted] = useState<string[]>([]);
@@ -162,11 +164,16 @@ export function OnboardingTour() {
             <div className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-2xl">
               ✨
             </div>
-            <h2 className="text-xl font-extrabold tracking-tight text-text">
-              Yuk kenalan dengan Kasfolio sambil praktek!
+            <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">
+              Selamat datang,{" "}
+              <span className="inline-flex items-center gap-1 text-primary">
+                {displayName}
+                <VerifiedBadge size={18} />
+              </span>
+              !
             </h2>
             <p className="text-sm leading-relaxed text-muted">
-              Kami akan memandumu mencoba 5 menu inti secara langsung — otomatis tercentang saat kamu klik menunya. Setelah selesai (atau jika dilewati), panduan ini <b>tidak akan muncul lagi</b>.
+              Yuk kenalan dengan <b>Kasfolio</b> sambil praktek langsung di 5 menu inti — otomatis tercentang saat kamu klik menunya. Setelah selesai atau dilewati, panduan ini <b>tidak akan muncul lagi</b>.
             </p>
             <ul className="space-y-1.5 rounded-2xl border border-line bg-surface p-3.5 text-xs font-medium text-text">
               {MISSIONS.map((m, i) => (
@@ -205,7 +212,7 @@ export function OnboardingTour() {
           <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-[#ECFDF5] text-3xl text-income">
             ✓
           </div>
-          <h2 className="text-xl font-extrabold text-text">Mantap! Tutorial Selesai 🎉</h2>
+          <h2 className="text-xl font-extrabold text-[#0F172A]">Mantap, {displayName}! Tutorial Selesai</h2>
           <p className="mt-2 text-sm text-muted">
             Kamu sudah mencoba semua menu utama Kasfolio. Panduan ini tidak akan muncul lagi (bisa diputar ulang kapan saja di menu <b>Pengaturan</b>).
           </p>

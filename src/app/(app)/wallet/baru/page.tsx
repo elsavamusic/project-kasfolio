@@ -12,7 +12,12 @@ export default async function NewWalletPage() {
   const ws = (await listMemberships(db, user.id)).filter((m) => m.role === "owner" || m.role === "admin");
   return (
     <div className="mx-auto max-w-lg">
-      <PageHeader title="Tambah wallet" back="/wallet" />
+      <PageHeader
+        title="Tambah Wallet"
+        subtitle="Buat tempat penyimpanan uang baru dalam 3 langkah singkat."
+        back="/wallet"
+        confirmUnsaved
+      />
       <WalletForm defaultDate={toLocalDateString(new Date(), await getUserTimezone(db, user.id))} workspaces={ws.map((w) => ({ id: w.workspaceId, name: w.name }))} />
     </div>
   );

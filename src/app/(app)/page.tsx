@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Alert, Card, Money, WALLET_TYPE_LABEL, cx } from "@/components/ui";
 import { HideAmounts, HideToggle } from "@/components/hide-amounts";
+import { VerifiedBadge } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
 import {
@@ -54,21 +55,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const expDelta = deltaBadge(d.expense, d.prevExpense);
   const latestOtherMonth = d.income === 0 && d.expense === 0 ? d.activeMonths.find((m) => m.key !== activeKey) : undefined;
 
+  const rawFirst = (user.name || user.email.split("@")[0]).trim().split(/\s+/)[0] || "Pengguna";
+  const firstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
+
   return (
     <HideAmounts>
-      {/* Superadmin Command Header — rapi tanpa tombol duplikat */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-primary">
+      {/* Header Beranda dengan jarak nyaman & badge centang biru */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
             Control Center · {monthName(d.month)} {d.year}
           </div>
-          <h1 className="mt-0.5 text-2xl font-extrabold text-text">Hai, {user.name.split(" ")[0]}</h1>
+          <h1 className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A]">
+            <span>Hai, {firstName}</span>
+            <VerifiedBadge size={20} />
+          </h1>
         </div>
         <HideToggle />
       </div>
 
       {/* Filter Buku & Pemilih Periode Bulan/Tahun Modern */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <WorkspaceTabs basePath="/" workspaces={d.workspaces} selectedId={sel?.workspaceId} />
         <PeriodPicker
           year={d.year}
@@ -97,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       )}
 
       {/* Quick Shortcuts Strip — synchronized colors & crisp SVG icons */}
-      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link
           href="/transaksi/baru?jenis=expense"
           className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:translate-y-[1px]"

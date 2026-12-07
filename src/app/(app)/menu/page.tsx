@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VerifiedBadge } from "@/components/icons";
 import { SignOutButton } from "@/components/sign-out";
 import { Card, PageHeader, cx } from "@/components/ui";
 import { requireUser } from "@/server/auth";
@@ -12,7 +13,7 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-type MenuIconId = "business" | "debt" | "wallet" | "category" | "receipt" | "import" | "trash" | "log";
+type MenuIconId = "target" | "business" | "debt" | "wallet" | "category" | "receipt" | "import" | "trash" | "log";
 
 function MenuIcon({ id }: { id: MenuIconId }) {
   const props = {
@@ -27,6 +28,14 @@ function MenuIcon({ id }: { id: MenuIconId }) {
     "aria-hidden": true,
   };
   switch (id) {
+    case "target":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" />
+        </svg>
+      );
     case "business":
       return (
         <svg {...props}>
@@ -101,6 +110,13 @@ const GROUPS: Array<{
   {
     title: "Keuangan & Usaha",
     items: [
+      {
+        href: "/target-gaji",
+        icon: "target",
+        badge: "bg-primary-soft text-primary",
+        label: "Target Gaji & Alokasi 50/30/20",
+        desc: "Atur target penghasilan bulanan untuk indikator Beranda",
+      },
       {
         href: "/usaha",
         icon: "business",
@@ -185,7 +201,10 @@ export default async function MenuPage() {
             <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-white bg-income" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-base font-extrabold text-text">{user.name}</div>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-base font-extrabold text-[#0F172A]">{user.name}</span>
+              <VerifiedBadge size={17} />
+            </div>
             <div className="truncate text-xs text-muted">{displayHandle}</div>
             <div className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-primary">
               <span>Kelola Profil, Ganti Password &amp; Backup</span>
