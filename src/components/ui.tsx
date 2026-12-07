@@ -6,7 +6,7 @@ export function cx(...c: Array<string | false | null | undefined>) {
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-line bg-card p-4", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]", className)}>{children}</div>;
 }
 
 export function PageHeader({ title, back, action }: { title: string; back?: string; action?: React.ReactNode }) {

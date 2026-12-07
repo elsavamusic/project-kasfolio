@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Semua kas, satu tempat.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F1F5F9",
+    background_color: "#FFFFFF",
     theme_color: "#2563EB",
     lang: "id",
     icons: [
