@@ -11,7 +11,7 @@ export default async function NewWalletPage() {
   const { user, db } = await requireUser();
   const ws = (await listMemberships(db, user.id)).filter((m) => m.role === "owner" || m.role === "admin");
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto max-w-lg">
       <PageHeader title="Tambah wallet" back="/wallet" />
       <WalletForm defaultDate={toLocalDateString(new Date(), await getUserTimezone(db, user.id))} workspaces={ws.map((w) => ({ id: w.workspaceId, name: w.name }))} />
     </div>

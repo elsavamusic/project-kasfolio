@@ -9,7 +9,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DB } from "@/db/client";
 import { categories, transactions, transfers, wallets } from "@/db/schema";
-import { currentMonth, monthName, monthRange } from "@/lib/dates";
+import { currentMonth, monthName, monthRange, toLocalDateString } from "@/lib/dates";
 import { listMemberships } from "./access";
 import { outstandingTotals } from "./debts";
 import { listTransactions } from "./transactions";
@@ -112,13 +112,79 @@ export async function getDashboard(db: DB, userId: string, opts: { year?: number
   const walletList = await listWallets(db, userId, selected ? { workspaceId: selected.workspaceId } : {});
   // Total saldo = Σ saldo wallet aktif yang "masuk total" (AC-70).
   const totalBalance = walletList.filter((w) => w.includeInTotal).reduce((s, w) => s + w.balance, 0);
-  const [totals, top, recentRes, cross, debts] = await Promise.all([
+  const [totals, top, recentRes, cross, debts, sourceRows, monthDateRows] = await Promise.all([
     periodTotals(db, wsIds, start, end),
     topExpenseCategories(db, wsIds, start, end),
     listTransactions(db, userId, { limit: 12, workspaceId: selected?.workspaceId }),
     selected ? crossWorkspaceTransfers(db, selected.workspaceId, start, end) : Promise.resolve({ transferIn: 0, transferOut: 0 }),
     outstandingTotals(db, userId, selected?.workspaceId),
+    // Rincian sumber pencatatan bulan ini: Impor Mutasi (BCA/CSV) vs Catat Satuan / Scan Struk
+    wsIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({
+            imported: sql<boolean>`${transactions.importBatchId} is not null`,
+            count: sql<string>`count(*)`,
+            income: sql<string>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amount} else 0 end), 0)`,
+            expense: sql<string>`coalesce(sum(case when ${transactions.type} = 'expense' then ${transactions.amount} else 0 end), 0)`,
+            refundExpense: sql<string>`coalesce(sum(case when ${transactions.type} = 'refund' and ${transactions.direction} = 1 then ${transactions.amount} else 0 end), 0)`,
+            refundIncome: sql<string>`coalesce(sum(case when ${transactions.type} = 'refund' and ${transactions.direction} = -1 then ${transactions.amount} else 0 end), 0)`,
+          })
+          .from(transactions)
+          .where(
+            and(
+              inArray(transactions.workspaceId, wsIds),
+              inArray(transactions.type, ["income", "expense", "refund"]),
+              isNull(transactions.deletedAt),
+              ne(transactions.status, "void"),
+              gte(transactions.occurredAt, start),
+              lt(transactions.occurredAt, end),
+            ),
+          )
+          .groupBy(sql`${transactions.importBatchId} is not null`),
+    // Daftar bulan yang memiliki transaksi agar user bisa lompat periode 1-ketuk
+    wsIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({ occurredAt: transactions.occurredAt })
+          .from(transactions)
+          .where(
+            and(
+              inArray(transactions.workspaceId, wsIds),
+              inArray(transactions.type, ["income", "expense", "refund"]),
+              isNull(transactions.deletedAt),
+              ne(transactions.status, "void"),
+            ),
+          )
+          .orderBy(desc(transactions.occurredAt))
+          .limit(3000),
   ]);
+
+  const sourceBreakdown = {
+    imported: { count: 0, income: 0, expense: 0 },
+    manual: { count: 0, income: 0, expense: 0 },
+  };
+  for (const r of sourceRows) {
+    const bucket = r.imported ? sourceBreakdown.imported : sourceBreakdown.manual;
+    bucket.count += Number(r.count);
+    bucket.income += Number(r.income) - Number(r.refundIncome);
+    bucket.expense += Number(r.expense) - Number(r.refundExpense);
+  }
+
+  const monthMap = new Map<string, number>();
+  for (const r of monthDateRows) {
+    const ym = toLocalDateString(r.occurredAt, tz).slice(0, 7);
+    monthMap.set(ym, (monthMap.get(ym) ?? 0) + 1);
+  }
+  const activeMonths = [...monthMap.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 24)
+    .map(([key, count]) => {
+      const [yStr, mStr] = key.split("-");
+      const y = Number(yStr);
+      const m = Number(mStr);
+      return { year: y, month: m, key, label: `${monthName(m)} ${y}`, shortLabel: `${monthName(m).slice(0, 3)} ${y}`, count };
+    });
 
   // Tren 6 bulan berakhir pada periode terpilih untuk grafik interaktif dashboard.
   const trendPeriods: Array<{ year: number; month: number; key: string; label: string }> = [];
@@ -152,6 +218,8 @@ export async function getDashboard(db: DB, userId: string, opts: { year?: number
     prevIncome: prevTotals.income,
     prevExpense: prevTotals.expense,
     monthlyTrend,
+    activeMonths,
+    sourceBreakdown,
     debts,
     topCategories: top,
     recent: recentRes.items,

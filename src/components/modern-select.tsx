@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "./ui";
 
 export type SelectOption = {
@@ -187,15 +188,17 @@ export function ModernSelect({
 
       {open && (
         <>
-          {/* Mobile: Centered Floating Modal supaya sangat nyaman dibaca & dipilih dengan ibu jari */}
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px] animate-fade-in sm:hidden"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setOpen(false);
-            }}
-          >
+          {/* Mobile: Centered Floating Modal via Portal supaya tidak pernah tertutup elemen lain */}
+          {typeof document !== "undefined" &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px] animate-fade-in sm:hidden"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+              >
             <div
               role="listbox"
               id={listId}
@@ -272,7 +275,9 @@ export function ModernSelect({
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
+        )}
 
           {/* Desktop: Crisp Floating Popover Card */}
           <div

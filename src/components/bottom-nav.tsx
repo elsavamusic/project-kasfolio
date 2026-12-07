@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "./ui";
 
 const items = [
@@ -66,7 +67,15 @@ const QUICK_FLOWS = [
 
 export function BottomNav() {
   const path = usePathname();
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  // Tutup otomatis popup Aksi Cepat jika URL / query berubah (mis. tombol Back browser)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSheetOpen(false);
+  }, [path, searchKey]);
 
   const active = (href: string) =>
     href === "/"
@@ -92,19 +101,20 @@ export function BottomNav() {
             const isAct = active(it.href);
             if (it.main) {
               return (
-                <li key={it.href} className="md:w-full">
+                <li key={it.href} className="md:order-first md:mb-3 md:w-full md:border-b md:border-line md:pb-3.5">
                   <button
                     type="button"
                     onClick={() => setSheetOpen(true)}
-                    className="flex w-full flex-col items-center gap-1 rounded-xl px-3 py-1 text-[11px] font-bold text-primary transition-all duration-200 active:scale-95 md:flex-row md:gap-3 md:bg-gradient-to-b md:from-[#1778FF] md:to-primary md:px-3.5 md:py-2.5 md:text-sm md:text-white md:shadow-[0_4px_14px_rgba(10,104,244,0.28)] md:hover:-translate-y-0.5 md:hover:shadow-[0_8px_20px_rgba(10,104,244,0.38)]"
+                    className="flex w-full flex-col items-center gap-1 rounded-xl px-3 py-1 text-[11px] font-bold text-primary outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary/35 active:scale-95 md:flex-row md:justify-center md:gap-2 md:rounded-2xl md:border-b-[3px] md:border-[#074BB3] md:bg-gradient-to-b md:from-[#1E82FF] md:to-primary md:px-4 md:py-3 md:text-sm md:font-extrabold md:text-white md:shadow-[0_4px_14px_rgba(10,104,244,0.28)] md:hover:-translate-y-0.5 md:hover:shadow-[0_8px_20px_rgba(10,104,244,0.38)]"
                   >
                     <span
-                      className="fab-glow flex size-12 -mt-6 items-center justify-center rounded-full bg-gradient-to-b from-[#1778FF] to-primary text-2xl leading-none text-white transition-transform duration-200 hover:scale-105 active:scale-95 md:mt-0 md:size-6 md:bg-none md:text-lg md:shadow-none"
+                      className="fab-glow flex size-12 -mt-6 items-center justify-center rounded-full bg-gradient-to-b from-[#1778FF] to-primary text-2xl leading-none text-white transition-transform duration-200 hover:scale-105 active:scale-95 md:mt-0 md:size-5 md:bg-none md:text-lg md:shadow-none"
                       aria-hidden
                     >
                       {it.icon}
                     </span>
-                    {it.label}
+                    <span className="md:hidden">{it.label}</span>
+                    <span className="hidden md:inline">Catat Cepat</span>
                   </button>
                 </li>
               );
@@ -113,10 +123,11 @@ export function BottomNav() {
               <li key={it.href} className="md:w-full">
                 <Link
                   href={it.href}
+                  aria-current={isAct ? "page" : undefined}
                   className={cx(
-                    "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 md:flex-row md:gap-3 md:px-3.5 md:py-2.5 md:text-sm",
+                    "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-95 md:flex-row md:gap-3 md:px-3.5 md:py-2.5 md:text-sm",
                     isAct
-                      ? "text-primary md:bg-primary-soft md:font-bold"
+                      ? "font-extrabold text-primary md:border-l-[3px] md:border-primary md:bg-primary-soft md:pl-3"
                       : "text-muted hover:text-text md:hover:bg-surface",
                   )}
                 >
@@ -137,57 +148,59 @@ export function BottomNav() {
         </ul>
       </nav>
 
-      {/* Quick Action Bottom Sheet Popup (HP) / Modal (Desktop) */}
-      {sheetOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 backdrop-blur-[2px] animate-fade-in sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Aksi cepat Kasfolio"
-          onClick={() => setSheetOpen(false)}
-        >
+      {/* Quick Action Bottom Sheet Popup (HP) / Modal (Desktop) via Portal agar selalu di atas seluruh konten */}
+      {sheetOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="w-full max-w-md rounded-t-3xl bg-card p-5 pb-[max(env(safe-area-inset-bottom),24px)] shadow-[0_-14px_40px_rgba(15,23,42,0.18)] animate-sheet-up sm:rounded-3xl sm:p-6 sm:shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[3px] animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Aksi cepat Kasfolio"
+            onClick={() => setSheetOpen(false)}
           >
-            <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line sm:hidden" />
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-extrabold text-text">Aksi Cepat</h2>
-                <p className="text-xs text-muted">Pilih aktivitas yang ingin kamu catat sekarang</p>
+            <div
+              className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-card p-5 shadow-2xl animate-sheet-up sm:p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-extrabold text-text">Aksi Cepat</h2>
+                  <p className="text-xs text-muted">Pilih aktivitas yang ingin kamu catat sekarang</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(false)}
+                  aria-label="Tutup popup"
+                  className="inline-flex size-8 items-center justify-center rounded-full bg-surface text-sm font-bold text-muted transition hover:bg-line hover:text-text"
+                >
+                  ✕
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                aria-label="Tutup popup"
-                className="inline-flex size-8 items-center justify-center rounded-full bg-surface text-sm font-bold text-muted transition hover:bg-line hover:text-text"
-              >
-                ✕
-              </button>
+              <ul className="space-y-2">
+                {QUICK_FLOWS.map((f) => (
+                  <li key={f.href}>
+                    <Link
+                      href={f.href}
+                      onClick={() => setSheetOpen(false)}
+                      className="flex items-center gap-3.5 rounded-2xl border border-line bg-card p-3 transition hover:border-primary/35 hover:bg-surface active:scale-[0.99]"
+                    >
+                      <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold", f.badge)}>
+                        {f.icon}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-text">{f.title}</div>
+                        <div className="truncate text-xs text-muted">{f.desc}</div>
+                      </div>
+                      <span className="text-sm font-bold text-muted">→</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="space-y-2">
-              {QUICK_FLOWS.map((f) => (
-                <li key={f.href}>
-                  <Link
-                    href={f.href}
-                    onClick={() => setSheetOpen(false)}
-                    className="flex items-center gap-3.5 rounded-2xl border border-line bg-card p-3 transition hover:border-primary/35 hover:bg-surface active:scale-[0.99]"
-                  >
-                    <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold", f.badge)}>
-                      {f.icon}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-text">{f.title}</div>
-                      <div className="truncate text-xs text-muted">{f.desc}</div>
-                    </div>
-                    <span className="text-sm font-bold text-muted">→</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

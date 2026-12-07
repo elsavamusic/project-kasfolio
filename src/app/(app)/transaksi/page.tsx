@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { and, desc, inArray, isNull, ne } from "drizzle-orm";
+import { transactions } from "@/db/schema";
 import { Alert, Card, Empty, Money, PageHeader, cx } from "@/components/ui";
 import { TxFilterBar } from "@/components/tx-filter-bar";
 import { TxList } from "@/components/tx-list";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
+import { monthName, toLocalDateString } from "@/lib/dates";
 import { listMemberships } from "@/server/access";
 import { requireUser } from "@/server/auth";
 import { listCategories } from "@/server/categories";
@@ -22,6 +25,44 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const ws = memberships.find((m) => m.workspaceId === sp.ws)?.workspaceId;
   const wallets = await listWallets(db, user.id, { includeArchived: true, workspaceId: ws });
   const cats = await listCategories(db, user.id, { includeArchived: true, workspaceId: ws });
+  const wsIds = ws ? [ws] : memberships.map((m) => m.workspaceId);
+  const monthDateRows =
+    wsIds.length === 0
+      ? []
+      : await db
+          .select({ occurredAt: transactions.occurredAt })
+          .from(transactions)
+          .where(
+            and(
+              inArray(transactions.workspaceId, wsIds),
+              inArray(transactions.type, ["income", "expense", "refund", "transfer_in", "transfer_out"]),
+              isNull(transactions.deletedAt),
+              ne(transactions.status, "void"),
+            ),
+          )
+          .orderBy(desc(transactions.occurredAt))
+          .limit(3000);
+  const monthCountMap = new Map<string, number>();
+  for (const r of monthDateRows) {
+    const ym = toLocalDateString(r.occurredAt, tz).slice(0, 7);
+    monthCountMap.set(ym, (monthCountMap.get(ym) ?? 0) + 1);
+  }
+  const activeMonths = [...monthCountMap.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 12)
+    .map(([key, count]) => {
+      const [yStr, mStr] = key.split("-");
+      const y = Number(yStr);
+      const m = Number(mStr);
+      const lastDay = new Date(y, m, 0).getDate();
+      return {
+        key,
+        label: `${monthName(m).slice(0, 3)} ${y}`,
+        from: `${yStr}-${mStr}-01`,
+        to: `${yStr}-${mStr}-${String(lastDay).padStart(2, "0")}`,
+        count,
+      };
+    });
   const filter: TxFilter = {
     workspaceId: ws,
     q: sp.q || undefined,
@@ -40,6 +81,17 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     else throw err;
   }
   const active = Object.entries(filter).some(([k, v]) => k !== "workspaceId" && Boolean(v));
+  const uncatIds = cats
+    .filter((c) => c.systemKey === "uncategorized_expense" || c.systemKey === "uncategorized_income")
+    .map((c) => c.id);
+  const uncatExpenseId = cats.find((c) => c.systemKey === "uncategorized_expense")?.id ?? uncatIds[0];
+  const uncatInResult = result
+    ? result.items.filter(
+        (t) =>
+          (t.type === "expense" || t.type === "income") &&
+          (!t.categoryName || t.categoryName.toLowerCase().includes("belum dikategorikan")),
+      ).length
+    : 0;
   const exportParams = new URLSearchParams();
   if (ws) exportParams.set("ws", ws);
   if (sp.q) exportParams.set("q", sp.q);
@@ -87,6 +139,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         jenis={sp.jenis}
         dari={sp.dari}
         sampai={sp.sampai}
+        activeMonths={activeMonths}
         wallets={wallets.map((w) => ({ id: w.id, name: w.name, archivedAt: w.archivedAt }))}
         categories={cats.map((c) => ({
           id: c.id,
@@ -97,6 +150,29 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       />
 
       {error && <Alert>{error}</Alert>}
+      {uncatInResult > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-300/70 bg-[#FFFBEB] px-4 py-3 text-xs text-amber-900">
+          <div className="min-w-0 flex-1">
+            Ada <b className="font-extrabold">{uncatInResult} transaksi</b> masih berlabel <b>&ldquo;Belum dikategorikan&rdquo;</b>. Ketuk transaksi untuk memilih kategori agar laporan komposisi pengeluaran lebih akurat.
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {uncatExpenseId && sp.kategori !== uncatExpenseId && (
+              <Link
+                href={`/transaksi?${new URLSearchParams({ ...(ws ? { ws } : {}), kategori: uncatExpenseId }).toString()}`}
+                className="rounded-xl bg-amber-600 px-3 py-1.5 font-bold text-white transition hover:bg-amber-700"
+              >
+                Filter Belum Dikategorikan
+              </Link>
+            )}
+            <Link
+              href="/kategori"
+              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-900 transition hover:bg-amber-50"
+            >
+              Aturan Kategori
+            </Link>
+          </div>
+        </div>
+      )}
       {result && (
         <>
           <Card className="mb-5 !p-3.5 sm:!p-4">

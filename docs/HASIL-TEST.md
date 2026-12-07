@@ -6,7 +6,7 @@
 
 | Jenis test | Jumlah | Hasil |
 |---|---|---|
-| Test otomatis (`npm test`) di PGlite (185 inti + 6 BCA PDF + 5 Scan Struk Satuan) | 196 | **196 lulus, 0 gagal** |
+| Test otomatis (`npm test`) di PGlite (185 inti + 6 BCA PDF + 5 Scan Struk + 1 format nominal + 1 E2E Acceptance 14-skenario) | 198 | **198 lulus, 0 gagal** |
 | Simulasi e-Statement BCA 8 halaman asli (positif + upload ulang + undo + non-BCA) | 85 transaksi | **100% cocok (selisih Rp0, 85/85 duplikat terdeteksi)** |
 | Type check (`npm run typecheck`) | — | Bersih, 0 error |
 | Lint (`npm run lint`) | — | Bersih, 0 error, 0 warning |
@@ -17,7 +17,7 @@
 
 - **Database Neon + Fluid Compute (`src/db/client.ts`, `scripts/migrate.ts`, `drizzle.config.ts`)**: dukungan `DATABASE_URL_POOLED` / `DATABASE_URL_UNPOOLED`, `attachDatabasePool` (`@vercel/functions`), timeout pool aman, dan penanganan error idle disconnect saat Neon Free sleep.
 - **Auth Email + Akses Cepat Username Tanpa Email (`src/server/auth-config.ts`, `src/app/api/auth/quick-access/route.ts`, `src/proxy.ts`, `next.config.ts`)**: login & daftar cepat via Username (terkunci opsional lewat `ALLOW_QUICK_LOGIN` & `ALLOWED_QUICK_USERNAMES`), `ALLOWED_SIGNUP_EMAILS`, `BETTER_AUTH_TRUSTED_ORIGINS`, Next.js 16 `proxy.ts`, dan security headers HTTP.
-- **UI/UX Modern Web & Android/iPhone**: tema pure-white fintech ala Pintu (`Plus Jakarta Sans`), tombol 3D taktil, komponen **`ModernSelect`** kustom pengganti dropdown bawaan OS di seluruh aplikasi, **Filter Transaksi modern** (pencarian + quick chips jenis + preset periode + active chips), ikon SVG seragam bebas anomali, **Popup Validasi & Notifikasi Upload 3D**, serta **Panduan Praktek Interaktif** di tengah layar.
+- **UI/UX Modern Web & Android/iPhone**: tema pure-white fintech ala Pintu (`Plus Jakarta Sans`), tombol 3D taktil, komponen **`ModernSelect`** & **`ModernDatePicker`** minimalis (format `07 Des 2026`, modal tengah di HP, pintasan Hari Ini/Kemarin), **`PeriodPicker`** (grid bulan/tahun + lompat bulan ada data), **Wallet Revamp** (Hero `TOTAL SALDO SELURUH WALLET` + kartu breakdown + alur 3 langkah Tambah Wallet), **Filter Transaksi modern** (pencarian + quick chips + periode bulan ada data + banner `Belum dikategorikan`), **Pemisah Ribuan Titik Otomatis** berhuruf tebal hitam di semua input nominal, **Loading Skeleton**, **Popup Aksi Cepat via Portal** (bebas z-index bug), ikon SVG seragam, serta **Panduan Praktek Interaktif** di tengah layar.
 - **Dashboard Interaktif & Indikator Arus Kas Sehat 50/30/20**: Barometer kesehatan kas animasi + panduan batas aman pengeluaran (`<=70%`), target tabungan (`>=20%`), batas belanja harian sehat, serta **Simulasi Gaji** interaktif.
 - **Impor Mutasi BCA (PDF) 100% Client-Side + Bulk CSV**: pembacaan PDF langsung di browser (`unpdf`), validasi ketat format BCA (menolak bank lain/invoice/scan kosong), verifikasi checksum otomatis terhadap ringkasan BCA, deteksi top-up/ATM/transfer sendiri, penanganan transaksi identik sah di hari yang sama (`(#2)`), serta notifikasi popup berhasil/gagal.
 - **Scan Struk & Catat Satuan (`/struk`, 100% Client-Side OCR)**: upload screenshot bukti transfer (myBCA, m-BCA, Mandiri, BRI, GoPay, QRIS) atau tempel teks, otomatis membaca nominal, tanggal/jam, nama penerima, rekening tujuan, jenis transaksi, sumber dana, dan nomor referensi (`tesseract.js`), ditambah pilihan alokasi sumber saldo (`Dari Gaji Bulanan`, dll.) dan pos goals yang otomatis disusun menjadi teks ringkasan & catatan terstruktur.

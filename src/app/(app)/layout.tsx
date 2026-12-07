@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
 import { OnboardingTour } from "@/components/onboarding-tour";
@@ -62,7 +63,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
 
         <div className="md:sticky md:top-7">
-          <BottomNav />
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
           <div className="mt-8 border-t border-line px-2 pt-4 text-xs leading-relaxed text-muted">
             <div className="font-bold text-text">Kasfolio</div>
             <div className="mt-0.5">Developed by Yudha Maulana Wibisono</div>
@@ -77,7 +80,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </footer>
       </main>
       <div className="md:hidden">
-        <BottomNav />
+        <Suspense fallback={null}>
+          <BottomNav />
+        </Suspense>
       </div>
       <OnboardingTour />
     </div>

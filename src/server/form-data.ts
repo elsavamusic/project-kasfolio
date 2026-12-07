@@ -10,7 +10,14 @@ export async function txFormOptions(db: DB, userId: string, includeWalletIds: st
   const wsType = new Map((await listMemberships(db, userId)).map((m) => [m.workspaceId, m.type]));
   const wallets: WalletOption[] = all
     .filter((w) => !w.archivedAt || includeWalletIds.includes(w.id))
-    .map((w) => ({ id: w.id, name: w.archivedAt ? `${w.name} (diarsip)` : w.name, workspaceId: w.workspaceId, workspaceName: w.workspaceName, workspaceType: wsType.get(w.workspaceId) }));
+    .map((w) => ({
+      id: w.id,
+      name: w.archivedAt ? `${w.name} (diarsip)` : w.name,
+      balance: w.balance,
+      workspaceId: w.workspaceId,
+      workspaceName: w.workspaceName,
+      workspaceType: wsType.get(w.workspaceId),
+    }));
   // Kategori aktif, ditambah kategori lama transaksi yang sedang diedit (walau sudah diarsip).
   const tree = await listCategories(db, userId, { includeArchived: includeCategoryIds.length > 0 });
   const keep = (c: { id: string; archivedAt: Date | null }) => !c.archivedAt || includeCategoryIds.includes(c.id);

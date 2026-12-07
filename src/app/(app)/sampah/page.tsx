@@ -23,8 +23,11 @@ export default async function TrashPage() {
           {items.map((t) => (
             <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{t.description || t.categoryName || TX_TYPE_LABEL[t.type]}</div>
-                <div className="text-xs text-muted">{t.transferId ? "Transfer" : t.categoryName} · {t.walletName} · {formatDateId(t.occurredAt, tz)}</div>
+                <div className="truncate text-sm font-bold text-[#0F172A]">{t.description || t.categoryName || TX_TYPE_LABEL[t.type]}</div>
+                <div className="text-xs text-muted">
+                  {t.transferId ? "Transfer" : t.categoryName} · {t.walletName} · Transaksi {formatDateId(t.occurredAt, tz)}
+                  {t.deletedAt ? ` · Dihapus ${formatDateId(t.deletedAt, tz)}` : ""}
+                </div>
               </div>
               <TxAmount type={t.type} signed={t.signed} />
               <ConfirmButton action={restoreTransactionAction.bind(null, t.id)} label="Pulihkan" variant="ghost" />

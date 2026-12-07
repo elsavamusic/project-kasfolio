@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Alert, Card, Money, WALLET_TYPE_LABEL, cx } from "@/components/ui";
 import { HideAmounts, HideToggle } from "@/components/hide-amounts";
+import { PeriodPicker } from "@/components/period-picker";
 import { WorkspaceTabs } from "@/components/workspace-tabs";
 import {
   CashflowTrendChart,
@@ -45,15 +46,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const sel = d.selectedWorkspace;
   const qs = sel ? `?ws=${sel.workspaceId}` : "";
   const activeKey = `${d.year}-${String(d.month).padStart(2, "0")}`;
-  const prev = d.month === 1 ? `${d.year - 1}-12` : `${d.year}-${String(d.month - 1).padStart(2, "0")}`;
-  const next = d.month === 12 ? `${d.year + 1}-01` : `${d.year}-${String(d.month + 1).padStart(2, "0")}`;
   const nowMonth = currentMonth(d.tz);
-  const isCurrentMonth = d.year === nowMonth.year && d.month === nowMonth.month;
   const negative = d.wallets.filter((w) => w.negativeWarning);
   const positiveWalletSum = Math.max(1, d.wallets.reduce((s, w) => s + Math.max(0, w.balance), 0));
   const savingRate = d.income > 0 ? Math.round(((d.income - d.expense) / d.income) * 100) : null;
   const incDelta = deltaBadge(d.income, d.prevIncome);
   const expDelta = deltaBadge(d.expense, d.prevExpense);
+  const latestOtherMonth = d.income === 0 && d.expense === 0 ? d.activeMonths.find((m) => m.key !== activeKey) : undefined;
 
   return (
     <HideAmounts>
@@ -68,26 +67,34 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <HideToggle />
       </div>
 
-      {/* Quick Action Bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      {/* Filter Buku & Pemilih Periode Bulan/Tahun Modern */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <WorkspaceTabs basePath="/" workspaces={d.workspaces} selectedId={sel?.workspaceId} />
-        <div className="flex items-center gap-1 rounded-xl border border-line bg-card px-1.5 py-1 text-sm">
-          <Link href={monthHref(sel?.workspaceId, prev)} className="rounded-lg px-2 py-0.5 text-primary hover:bg-line" aria-label="Bulan sebelumnya">
-            ←
-          </Link>
-          <span className="px-1.5 text-xs font-semibold">
-            {monthName(d.month)} {d.year}
-          </span>
-          <Link href={monthHref(sel?.workspaceId, next)} className="rounded-lg px-2 py-0.5 text-primary hover:bg-line" aria-label="Bulan berikutnya">
-            →
-          </Link>
-          {!isCurrentMonth && (
-            <Link href={monthHref(sel?.workspaceId)} className="ml-1 rounded-lg bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              Bulan ini
-            </Link>
-          )}
-        </div>
+        <PeriodPicker
+          year={d.year}
+          month={d.month}
+          currentYear={nowMonth.year}
+          currentMonth={nowMonth.month}
+          workspaceId={sel?.workspaceId}
+          activeMonths={d.activeMonths}
+        />
       </div>
+
+      {/* Pengingat Pintar: jika bulan aktif kosong tetapi ada data di bulan lain (mis. hasil impor BCA Agustus 2025) */}
+      {latestOtherMonth && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary-soft/65 px-4 py-3 text-xs">
+          <div className="min-w-0 flex-1 text-text">
+            Belum ada transaksi di <b>{monthName(d.month)} {d.year}</b>. Ditemukan{" "}
+            <b className="text-primary">{latestOtherMonth.count} transaksi</b> pada <b>{latestOtherMonth.label}</b>.
+          </div>
+          <Link
+            href={monthHref(sel?.workspaceId, latestOtherMonth.key)}
+            className="shrink-0 rounded-xl border-b-[2px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5"
+          >
+            Lihat {latestOtherMonth.label} →
+          </Link>
+        </div>
+      )}
 
       {/* Quick Shortcuts Strip — synchronized colors & crisp SVG icons */}
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -265,12 +272,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
-      {/* Animated Financial Health Barometer */}
+      {/* Animated Financial Health Barometer + Target Gaji + Sumber Mutasi/Satuan */}
       <FinancialBarometer
+        userId={user.id}
         income={d.income}
         expense={d.expense}
         net={d.net}
         monthLabel={`${monthName(d.month)} ${d.year}`}
+        sourceBreakdown={d.sourceBreakdown}
       />
 
       {/* Interactive Analytics Row */}

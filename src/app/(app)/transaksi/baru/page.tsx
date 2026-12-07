@@ -33,6 +33,7 @@ export default async function NewTxPage({ searchParams }: { searchParams: Promis
         <span>→</span>
       </Link>
       <TxForm
+        key={`${mode}-${sp.wallet ?? ""}`}
         wallets={wallets}
         categories={categories}
         showWorkspace={showWorkspace}

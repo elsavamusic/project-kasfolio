@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
-import { cx, inputClass } from "./ui";
+import { cx } from "./ui";
 
 type WalletOpt = { id: string; name: string; archivedAt: Date | null };
 type CatOpt = {
@@ -13,6 +14,8 @@ type CatOpt = {
   children: Array<{ id: string; name: string }>;
 };
 
+type ActiveMonthOpt = { key: string; label: string; from: string; to: string; count: number };
+
 type Props = {
   ws?: string;
   q?: string;
@@ -21,6 +24,7 @@ type Props = {
   jenis?: string;
   dari?: string;
   sampai?: string;
+  activeMonths?: ActiveMonthOpt[];
   wallets: WalletOpt[];
   categories: CatOpt[];
 };
@@ -63,7 +67,7 @@ function getDatePresets() {
   ];
 }
 
-export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = "", dari = "", sampai = "", wallets, categories }: Props) {
+export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = "", dari = "", sampai = "", activeMonths = [], wallets, categories }: Props) {
   const router = useRouter();
   const [searchText, setSearchText] = useState(q);
   const [walletVal, setWalletVal] = useState(wallet);
@@ -190,7 +194,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
         </button>
       </form>
 
-      {/* Quick Filter Chips Jenis Transaksi (1-tap di Android & Desktop) */}
+      {/* Quick Filter Chips Jenis Transaksi + Lompat Bulan Ada Data (1-tap di Android & Desktop) */}
       <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
         {TYPE_PILLS.map((pill) => {
           const active = typeVal === pill.id;
@@ -203,7 +207,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
                 navigateWith({ jenis: pill.id });
               }}
               className={cx(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-b-[2px] px-3.5 py-2 text-xs font-bold transition-all duration-150 active:translate-y-[1px]",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-b-[2px] px-3.5 py-2 text-xs font-bold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/30 active:translate-y-[1px]",
                 active
                   ? pill.activeCls
                   : "border-line border-b-[#CBD5E1] bg-card text-muted hover:border-primary/40 hover:bg-primary-soft/50 hover:text-primary",
@@ -215,6 +219,51 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
           );
         })}
       </div>
+
+      {/* Lompat Cepat Bulan dengan Transaksi (mis. hasil Impor Mutasi BCA Agustus 2025) */}
+      {activeMonths.length > 0 && (
+        <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0">
+          <span className="shrink-0 text-[11px] font-bold text-muted">Periode:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setFromVal("");
+              setToVal("");
+              navigateWith({ dari: "", sampai: "" });
+            }}
+            className={cx(
+              "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition",
+              !fromVal && !toVal
+                ? "border-primary bg-primary-soft text-primary"
+                : "border-line bg-surface text-muted hover:border-primary/40 hover:text-text",
+            )}
+          >
+            Semua
+          </button>
+          {activeMonths.slice(0, 8).map((m) => {
+            const isSel = fromVal === m.from && toVal === m.to;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => {
+                  setFromVal(m.from);
+                  setToVal(m.to);
+                  navigateWith({ dari: m.from, sampai: m.to });
+                }}
+                className={cx(
+                  "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition",
+                  isSel
+                    ? "border-primary bg-primary text-white shadow-xs"
+                    : "border-line bg-card text-text hover:border-primary/40 hover:bg-primary-soft/50 hover:text-primary",
+                )}
+              >
+                {m.label} <span className={cx("ml-0.5", isSel ? "text-white/85" : "text-muted")}>({m.count})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Panel Filter Lanjutan (Periode Cepat + Wallet + Kategori + Rentang Tanggal) */}
       {open && (
@@ -302,25 +351,29 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
               />
             </div>
 
-            <label className="block">
+            <div className="block">
               <span className="mb-1 block text-xs font-bold text-muted">Dari tanggal</span>
-              <input
-                type="date"
+              <ModernDatePicker
+                compact
+                clearable
+                title="Pilih Tanggal Mulai"
+                placeholder="Semua tanggal"
                 value={fromVal}
-                onChange={(e) => setFromVal(e.target.value)}
-                className={inputClass + " !py-2.5 !text-sm"}
+                onChange={setFromVal}
               />
-            </label>
+            </div>
 
-            <label className="block">
+            <div className="block">
               <span className="mb-1 block text-xs font-bold text-muted">Sampai tanggal</span>
-              <input
-                type="date"
+              <ModernDatePicker
+                compact
+                clearable
+                title="Pilih Tanggal Akhir"
+                placeholder="Semua tanggal"
                 value={toVal}
-                onChange={(e) => setToVal(e.target.value)}
-                className={inputClass + " !py-2.5 !text-sm"}
+                onChange={setToVal}
               />
-            </label>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">

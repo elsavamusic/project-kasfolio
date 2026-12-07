@@ -5,6 +5,7 @@ import { saveTransactionAction, type ActionResult } from "@/app/actions";
 import { readReceiptImageInBrowser } from "@/lib/receipt-ocr-browser";
 import { buildStructuredReceiptSummary, parseReceiptText, type ParsedReceipt } from "@/lib/receipt-parser";
 import { formatNominalInput } from "@/lib/money";
+import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import type { CategoryOption, WalletOption } from "./tx-form";
 import { Alert, Button, Card, Field, cx, inputClass } from "./ui";
@@ -43,6 +44,7 @@ export function ReceiptScanner({
   idempotencyKey: string;
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [inputMode, setInputMode] = useState<"upload" | "paste">("upload");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -148,6 +150,8 @@ export function ReceiptScanner({
     // Otomatis pilih wallet yang namanya cocok dengan bank terdeteksi (mis. BCA)
     const matchedWallet = wallets.find((w) => w.name.toLowerCase().includes(parsed.bankProvider.toLowerCase()));
     if (matchedWallet) setWalletId(matchedWallet.id);
+    // Pindah mulus ke Langkah 2 agar user langsung memeriksa detail transaksi di HP/Desktop
+    setStep(2);
   }
 
   async function onImageChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -231,9 +235,70 @@ export function ReceiptScanner({
 
   const label = (w: WalletOption) => (showWorkspace ? `${w.name} (${w.workspaceName})` : w.name);
 
+  const stepsMeta = [
+    { id: 1 as const, short: "Struk / Teks", title: "1. Struk / Teks", done: Boolean(scanMeta || numericAmount > 0) },
+    { id: 2 as const, short: "Detail", title: "2. Detail & Nominal", done: numericAmount > 0 && step > 2 },
+    { id: 3 as const, short: "Simpan", title: "3. Goals & Simpan", done: false },
+  ];
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Stepper Interaktif 3 Langkah (nyaman & rapi di layar HP maupun Desktop) */}
+      <ol className="grid grid-cols-3 gap-2" aria-label="Tahapan scan struk">
+        {stepsMeta.map((s) => {
+          const isActive = step === s.id;
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => setStep(s.id)}
+                className={cx(
+                  "flex w-full flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center text-[11px] font-bold transition sm:flex-row sm:justify-start sm:gap-2 sm:px-3 sm:text-left sm:text-xs",
+                  isActive
+                    ? "border-primary bg-primary-soft text-primary shadow-[0_2px_10px_rgba(10,104,244,0.12)]"
+                    : s.done
+                      ? "border-income/30 bg-[#ECFDF5] text-income"
+                      : "border-line bg-surface text-muted hover:border-primary/30 hover:text-text",
+                )}
+              >
+                <span
+                  className={cx(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold",
+                    isActive ? "bg-primary text-white" : s.done ? "bg-income text-white" : "bg-line text-muted",
+                  )}
+                >
+                  {s.done && !isActive ? "✓" : s.id}
+                </span>
+                <span className="sm:hidden">{s.short}</span>
+                <span className="hidden truncate sm:inline">{s.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {/* Ringkasan Mini Melayang saat berada di Langkah 2 atau 3 */}
+      {step > 1 && (numericAmount > 0 || beneficiaryName) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary-soft/50 px-3.5 py-2.5 text-xs animate-page-in">
+          <div className="min-w-0 flex-1">
+            <span className="font-extrabold text-text">{beneficiaryName || (direction === "income" ? "Pemasukan Satuan" : "Pengeluaran Satuan")}</span>
+            <span className="mx-1.5 text-muted">·</span>
+            <span className={cx("font-extrabold num", direction === "income" ? "text-income" : "text-expense")}>
+              {direction === "income" ? "+" : "-"}Rp{numericAmount.toLocaleString("id-ID")}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStep(1)}
+            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+          >
+            Ganti Struk
+          </button>
+        </div>
+      )}
+
       {/* Langkah 1: Upload Gambar Bukti Transfer atau Tempel Teks */}
+      <div className={step === 1 ? "animate-page-in" : "hidden"}>
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -342,13 +407,26 @@ export function ReceiptScanner({
         )}
 
         {scanError && <Alert tone="error">{scanError}</Alert>}
-      </Card>
 
-      {/* Langkah 2: Form Detail Transaksi Satuan + Peruntukan Gaji & Goals */}
-      <form action={action} className="space-y-5">
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+          <span className="text-[11px] text-muted">Tidak punya gambar struk?</span>
+          <button
+            type="button"
+            onClick={() => setStep(2)}
+            className="rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary-soft"
+          >
+            Isi Detail Manual →
+          </button>
+        </div>
+      </Card>
+      </div>
+
+      {/* Langkah 2 & 3: Form Detail Transaksi Satuan + Peruntukan Gaji & Goals (tetap di dalam <form> agar FormData lengkap) */}
+      <form action={action} className="space-y-4">
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
         <input type="hidden" name="mode" value={direction} />
 
+        <div className={step === 2 ? "animate-page-in" : "hidden"}>
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -436,10 +514,10 @@ export function ReceiptScanner({
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tanggal">
-              <input type="date" name="date" required value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+              <ModernDatePicker name="date" title="Pilih Tanggal Struk" value={date} onChange={setDate} required />
             </Field>
             <Field label="Jam">
-              <input type="time" name="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
+              <input type="time" name="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass + " font-bold text-[#0F172A]"} />
             </Field>
           </div>
 
@@ -461,9 +539,34 @@ export function ReceiptScanner({
               />
             </Field>
           </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+            <Button type="button" variant="secondary" onClick={() => setStep(1)}>
+              ← Struk
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (numericAmount <= 0) {
+                  notifyPopup({
+                    tone: "error",
+                    title: "Nominal Belum Diisi",
+                    message: "Masukkan nominal transaksi dulu sebelum lanjut ke pemilihan goals & simpan.",
+                  });
+                  return;
+                }
+                setStep(3);
+              }}
+              className="flex-1 sm:flex-none sm:px-6"
+            >
+              Lanjut: Alokasi &amp; Simpan →
+            </Button>
+          </div>
         </Card>
+        </div>
 
         {/* Langkah 3: Sumber Alokasi Saldo (dari Gaji / Usaha) & Peruntukan Goals */}
+        <div className={step === 3 ? "animate-page-in" : "hidden"}>
         <Card className="space-y-4">
           <div>
             <div className="text-sm font-extrabold text-text">3. Sumber Saldo &amp; Peruntukan Goals</div>
@@ -603,10 +706,16 @@ export function ReceiptScanner({
             </div>
           </div>
 
-          <Button type="submit" disabled={pending || numericAmount <= 0} className="w-full py-3.5">
-            {pending ? "Menyimpan ke Catatan Keuangan..." : "✓ Simpan ke Catatan Keuangan & Dashboard"}
-          </Button>
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
+            <Button type="button" variant="secondary" onClick={() => setStep(2)} className="sm:w-auto">
+              ← Ubah Detail
+            </Button>
+            <Button type="submit" disabled={pending || numericAmount <= 0} className="flex-1 py-3.5">
+              {pending ? "Menyimpan ke Catatan Keuangan..." : "✓ Simpan ke Catatan Keuangan & Dashboard"}
+            </Button>
+          </div>
         </Card>
+        </div>
       </form>
     </div>
   );

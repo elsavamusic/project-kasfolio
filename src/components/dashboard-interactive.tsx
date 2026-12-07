@@ -42,37 +42,89 @@ function monthHref(ws: string | undefined, bulan: string) {
   return `/?${p.toString()}`;
 }
 
+export type SourceBreakdown = {
+  imported: { count: number; income: number; expense: number };
+  manual: { count: number; income: number; expense: number };
+};
+
 /**
  * Barometer Kesehatan Arus Kas (semi-circle animated gauge ala fintech modern).
- * Jarum & busur bergerak mulus saat dimuat atau saat pindah buku/bulan.
+ * Menyimpan Target Gaji/Penghasilan Bulanan per akun dan melacak realisasi dari
+ * Mutasi BCA/CSV maupun Catat Satuan/Scan Struk secara detail.
  */
 export function FinancialBarometer({
+  userId,
   income,
   expense,
   net,
   monthLabel,
+  sourceBreakdown,
 }: {
+  userId?: string;
   income: number;
   expense: number;
   net: number;
   monthLabel: string;
+  sourceBreakdown?: SourceBreakdown;
 }) {
+  const storageKey = `kasfolio:salary:${userId ?? "default"}`;
   const [mounted, setMounted] = useState(false);
-  const [simOpen, setSimOpen] = useState(false);
-  const [customSalary, setCustomSalary] = useState("");
+  const [savedSalary, setSavedSalary] = useState<number>(0);
+  const [salaryLabel, setSalaryLabel] = useState<string>("Gaji / Penghasilan Bulanan");
+  const [editOpen, setEditOpen] = useState(false);
+  const [salaryInput, setSalaryInput] = useState("");
+  const [labelInput, setLabelInput] = useState("Gaji / Penghasilan Bulanan");
+
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { amount?: number; label?: string };
+        if (parsed.amount && parsed.amount > 0) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setSavedSalary(parsed.amount);
+          setSalaryInput(formatNominalInput(parsed.amount));
+        }
+        if (parsed.label) {
+          setSalaryLabel(parsed.label);
+          setLabelInput(parsed.label);
+        }
+      }
+    } catch {}
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [storageKey]);
 
-  const parsedCustomSalary = Number(customSalary.replace(/\D/g, "")) || 0;
-  const isSimulated = parsedCustomSalary > 0;
-  const activeIncome = isSimulated ? parsedCustomSalary : income;
-  const activeNet = isSimulated ? activeIncome - expense : net;
+  function saveSalaryTarget(e: React.FormEvent) {
+    e.preventDefault();
+    const val = Number(salaryInput.replace(/\D/g, "")) || 0;
+    const lbl = labelInput.trim() || "Gaji / Penghasilan Bulanan";
+    setSavedSalary(val);
+    setSalaryLabel(lbl);
+    try {
+      if (val > 0) localStorage.setItem(storageKey, JSON.stringify({ amount: val, label: lbl }));
+      else localStorage.removeItem(storageKey);
+    } catch {}
+    setEditOpen(false);
+  }
+
+  function clearSalaryTarget() {
+    setSavedSalary(0);
+    setSalaryInput("");
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+    setEditOpen(false);
+  }
+
+  // Basis perhitungan sehat: jika pemasukan aktual bulan ini sudah tercatat, gunakan aktual;
+  // jika belum ada pemasukan masuk namun user sudah mengatur Target Gaji, gunakan Target Gaji sebagai acuan.
+  const usingTargetAsBasis = income <= 0 && savedSalary > 0;
+  const activeIncome = income > 0 ? income : savedSalary;
+  const activeNet = usingTargetAsBasis ? activeIncome - expense : net;
 
   // Skor barometer 0..100: berdasarkan rasio simpan (net / income), dipetakan ke 0..100 agar responsif.
   const rawSavePct = activeIncome > 0 ? Math.round((activeNet / activeIncome) * 100) : expense > 0 ? -100 : 0;
-  // Pemetaan skor visual: -50% → 5, 0% → 35, +20% → 62, +50% → 85, +75%+ → 98
   const score =
     activeIncome <= 0 && expense <= 0
       ? 50
@@ -80,32 +132,63 @@ export function FinancialBarometer({
 
   const status =
     activeIncome <= 0 && expense <= 0
-      ? { label: "Belum ada data", tone: "bg-surface text-muted", color: "#64748B", hint: "Catat gaji/pemasukan & pengeluaran bulan ini atau buka Simulasi Gaji di bawah." }
+      ? {
+          label: "Belum ada data",
+          tone: "bg-surface text-muted",
+          color: "#64748B",
+          hint: "Atur target gaji bulanan di bawah, atau upload Mutasi BCA / catat transaksi pertamamu.",
+        }
       : rawSavePct >= 30
-        ? { label: "Sangat Sehat", tone: "bg-[#ECFDF5] text-income", color: "#059669", hint: "Surplus kuat (>=30%)! Ruang tabungan, dana darurat, dan modal usaha sangat aman." }
+        ? {
+            label: "Sangat Sehat",
+            tone: "bg-[#ECFDF5] text-income",
+            color: "#059669",
+            hint: "Surplus kuat (>=30%)! Ruang tabungan, dana darurat, dan modal usaha sangat aman.",
+          }
         : rawSavePct >= 20
-          ? { label: "Sehat & Ideal", tone: "bg-[#ECFDF5] text-income", color: "#059669", hint: "Sesuai standar sehat (nabung >=20% & pengeluaran <=80%). Pertahankan!" }
+          ? {
+              label: "Sehat & Ideal",
+              tone: "bg-[#ECFDF5] text-income",
+              color: "#059669",
+              hint: "Sesuai standar sehat (nabung >=20% & pengeluaran <=80%). Pertahankan disiplin ini!",
+            }
           : rawSavePct >= 10
-            ? { label: "Cukup Stabil", tone: "bg-primary-soft text-primary", color: "#0A68F4", hint: "Arus kas positif, namun rasio tabungan masih di bawah target ideal 20%." }
+            ? {
+                label: "Cukup Stabil",
+                tone: "bg-primary-soft text-primary",
+                color: "#0A68F4",
+                hint: "Arus kas masih positif, namun porsi tabungan masih di bawah target ideal 20%.",
+              }
             : rawSavePct >= 0
-              ? { label: "Waspada Tipis", tone: "bg-[#FFFBEB] text-[#D97706]", color: "#F59E0B", hint: "Pengeluaran hampir menghabiskan pemasukan (>90%). Rem belanja konsumtif." }
-              : { label: "Defisit · Perlu Rem", tone: "bg-[#FEF2F2] text-expense", color: "#E11D48", hint: "Pengeluaran lebih besar dari pemasukan. Segera cek pos terbesar di bawah." };
+              ? {
+                  label: "Waspada Tipis",
+                  tone: "bg-[#FFFBEB] text-[#D97706]",
+                  color: "#F59E0B",
+                  hint: "Pengeluaran hampir menghabiskan pemasukan (>90%). Evaluasi kategori terbesar di bawah.",
+                }
+              : {
+                  label: "Defisit · Perlu Rem",
+                  tone: "bg-[#FEF2F2] text-expense",
+                  color: "#E11D48",
+                  hint: "Pengeluaran lebih besar dari pemasukan bulan ini. Segera cek pos pengeluaran terbesar.",
+                };
 
   const radius = 78;
   const semiCircumference = Math.PI * radius;
   const activeScore = mounted ? score : 0;
   const filledArc = (activeScore / 100) * semiCircumference;
-  // Sudut jarum: -90deg (kiri / 0) sampai +90deg (kanan / 100)
   const needleAngle = -90 + (activeScore / 100) * 180;
   const expenseRatio = activeIncome > 0 ? Math.min(100, Math.round((expense / activeIncome) * 100)) : expense > 0 ? 100 : 0;
 
   // Indikator sehat 50 / 30 / 20 berdasarkan pemasukan/gaji aktif
-  const safeMaxExpense = Math.round(activeIncome * 0.7); // Ideal pengeluaran <= 70% (maks sehat 80%)
+  const safeMaxExpense = Math.round(activeIncome * 0.7);
   const idealNeeds50 = Math.round(activeIncome * 0.5);
   const idealWants30 = Math.round(activeIncome * 0.3);
   const idealSaving20 = Math.round(activeIncome * 0.2);
   const safeDailyBudget = Math.round(safeMaxExpense / 30);
   const savingGap = idealSaving20 - Math.max(0, activeNet);
+  const salaryRealizationPct = savedSalary > 0 ? Math.round((income / savedSalary) * 100) : null;
+  const totalTrackedTx = (sourceBreakdown?.imported.count ?? 0) + (sourceBreakdown?.manual.count ?? 0);
 
   return (
     <Card className="mb-5 overflow-hidden">
@@ -209,7 +292,7 @@ export function FinancialBarometer({
             <div className="flex justify-between text-[11px] font-medium text-muted" data-amount>
               <span>Keluar: <Money value={expense} className="font-semibold text-text" /></span>
               <span>
-                {isSimulated ? "Simulasi Gaji: " : "Masuk: "}
+                {usingTargetAsBasis ? "Acuan Target Gaji: " : "Masuk Aktual: "}
                 <Money value={activeIncome} className="font-semibold text-text" />
               </span>
             </div>
@@ -217,64 +300,186 @@ export function FinancialBarometer({
         </div>
       </div>
 
-      {/* Panduan Arus Kas Sehat (50/30/20) & Simulasi Gaji vs Pengeluaran */}
-      <div className="mt-4 border-t border-line pt-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Pengaturan Target Gaji / Penghasilan Bulanan + Pelacakan Mutasi BCA & Satuan */}
+      <div className="mt-4 space-y-3.5 border-t border-line pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="text-xs font-extrabold uppercase tracking-wider text-primary">
-              Indikator Arus Kas Sehat (Aturan 50 / 30 / 20)
+              Target Gaji &amp; Pelacakan Arus Kas ({monthLabel})
             </div>
-            <p className="text-xs text-muted">
-              {activeIncome > 0
-                ? "Patokan batas pengeluaran aman & target tabungan dari pemasukan bulan ini."
-                : "Masukkan simulasi gaji/omzet bulanan untuk melihat batas pengeluaran yang sehat."}
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              {savedSalary > 0
+                ? <>Target bulanan <b>{salaryLabel}</b> sebesar <b className="text-text" data-amount>{formatRupiah(savedSalary)}</b>. Setiap upload Mutasi BCA maupun Scan Struk otomatis dihitung ke indikator di bawah.</>
+                : "Atur nominal gaji / penghasilan bulananmu dulu agar Kasfolio otomatis memantau realisasi pemasukan, batas aman pengeluaran, dan sisa kasmu."}
             </p>
           </div>
           <button
             type="button"
-            onClick={() => setSimOpen((v) => !v)}
-            className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary-soft"
+            onClick={() => setEditOpen((v) => !v)}
+            className="shrink-0 rounded-xl border border-primary/30 bg-primary-soft px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white active:scale-95"
           >
-            {simOpen ? "Tutup Simulasi" : isSimulated ? "Ubah Simulasi Gaji" : "Simulasi Gaji"}
+            {editOpen ? "Tutup" : savedSalary > 0 ? "✎ Ubah Target Gaji" : "+ Atur Gaji Bulanan"}
           </button>
         </div>
 
-        {simOpen && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/25 bg-primary-soft/45 p-3 animate-page-in">
-            <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs">
-              <span className="font-bold text-primary">Rp</span>
-              <input
-                inputMode="numeric"
-                value={customSalary}
-                onChange={(e) => setCustomSalary(formatNominalInput(e.target.value))}
-                placeholder={`Gaji / target masuk (aktual: ${formatRupiah(income)})`}
-                className="w-full bg-transparent text-sm font-bold text-text outline-none placeholder:font-normal placeholder:text-muted num"
+        {/* Form Input / Edit Target Gaji Bulanan (tampil otomatis saat pertama kali belum diatur atau saat klik Ubah) */}
+        {(editOpen || savedSalary === 0) && (
+          <form onSubmit={saveSalaryTarget} className="space-y-3 rounded-2xl border border-primary/25 bg-primary-soft/40 p-3.5 animate-page-in">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-text">Nominal Gaji / Penghasilan Bulanan</span>
+                <div className="flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+                  <span className="text-xs font-extrabold text-primary">Rp</span>
+                  <input
+                    inputMode="numeric"
+                    value={salaryInput}
+                    onChange={(e) => setSalaryInput(formatNominalInput(e.target.value))}
+                    placeholder="Contoh: 7.500.000"
+                    className="w-full bg-transparent text-sm font-extrabold text-text outline-none placeholder:font-normal placeholder:text-muted num"
+                  />
+                </div>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-text">Keterangan Sumber (opsional)</span>
+                <input
+                  value={labelInput}
+                  onChange={(e) => setLabelInput(e.target.value)}
+                  placeholder="Contoh: Gaji Pokok + Usaha"
+                  maxLength={60}
+                  className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[3_500_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setSalaryInput(formatNominalInput(v))}
+                    className="rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-bold text-muted transition hover:border-primary hover:text-primary"
+                  >
+                    {v / 1_000_000} jt
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                {savedSalary > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearSalaryTarget}
+                    className="rounded-xl px-3 py-2 text-xs font-bold text-expense hover:bg-[#FEF2F2]"
+                  >
+                    Hapus
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="rounded-xl border-b-[2px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 active:translate-y-[1px]"
+                >
+                  ✓ Simpan Target Gaji
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* Realisasi Target Gaji vs Pemasukan & Pengeluaran Aktual */}
+        {savedSalary > 0 && (
+          <div className="rounded-2xl border border-line bg-surface p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-text">Realisasi Pemasukan vs {salaryLabel}</span>
+              <span
+                className={cx(
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold",
+                  (salaryRealizationPct ?? 0) >= 100
+                    ? "bg-[#ECFDF5] text-income"
+                    : (salaryRealizationPct ?? 0) > 0
+                      ? "bg-primary-soft text-primary"
+                      : "bg-card text-muted",
+                )}
+              >
+                {salaryRealizationPct ?? 0}% dari target
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-line">
+              <div
+                className="h-full rounded-full bg-income transition-all duration-700"
+                style={{ width: `${Math.min(100, salaryRealizationPct ?? 0)}%` }}
               />
-            </label>
-            {[5_000_000, 7_500_000, 10_000_000, 15_000_000].map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setCustomSalary(formatNominalInput(v))}
-                className="rounded-full border border-line bg-card px-2.5 py-1.5 text-[11px] font-bold text-muted hover:border-primary/40 hover:text-primary"
-              >
-                {v / 1_000_000}jt
-              </button>
-            ))}
-            {isSimulated && (
-              <button
-                type="button"
-                onClick={() => setCustomSalary("")}
-                className="rounded-full bg-card px-2.5 py-1.5 text-[11px] font-bold text-expense hover:bg-[#FEF2F2]"
-              >
-                Reset
-              </button>
-            )}
+            </div>
+            <p className="text-xs leading-relaxed text-muted" data-amount>
+              {income >= savedSalary ? (
+                <>Pemasukan tercatat <b className="text-income">{formatRupiah(income)}</b> — melampaui target gaji sebesar <b className="text-income">+{formatRupiah(income - savedSalary)}</b>.</>
+              ) : income > 0 ? (
+                <>Pemasukan tercatat <b className="text-text">{formatRupiah(income)}</b> dari target <b>{formatRupiah(savedSalary)}</b> (kurang <b className="text-primary">{formatRupiah(savedSalary - income)}</b> lagi).</>
+              ) : (
+                <>Belum ada pemasukan tercatat di <b>{monthLabel}</b>. Upload <b>Mutasi BCA (PDF)</b> atau catat gaji masuk agar realisasi langsung terhitung.</>
+              )}
+            </p>
           </div>
         )}
 
+        {/* Sumber Pencatatan Bulan Ini: Impor Mutasi BCA/CSV vs Catat Satuan/Struk */}
+        {sourceBreakdown && (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="flex flex-col justify-between gap-2 rounded-2xl border border-line bg-card p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-text">Impor Mutasi Bulanan (BCA / CSV)</div>
+                  <div className="text-[11px] text-muted">{sourceBreakdown.imported.count} transaksi tercatat bulan ini</div>
+                </div>
+                <Link href="/impor" className="shrink-0 rounded-lg bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-white">
+                  + Impor
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface px-2.5 py-2 text-[11px]" data-amount>
+                <div>
+                  <span className="text-muted">Masuk</span>
+                  <div className="font-extrabold text-income"><Money value={sourceBreakdown.imported.income} /></div>
+                </div>
+                <div>
+                  <span className="text-muted">Keluar</span>
+                  <div className="font-extrabold text-expense"><Money value={sourceBreakdown.imported.expense} /></div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between gap-2 rounded-2xl border border-line bg-card p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-text">Catat Satuan &amp; Scan Struk</div>
+                  <div className="text-[11px] text-muted">{sourceBreakdown.manual.count} transaksi tercatat bulan ini</div>
+                </div>
+                <Link href="/struk" className="shrink-0 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-income hover:bg-income hover:text-white">
+                  + Struk
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface px-2.5 py-2 text-[11px]" data-amount>
+                <div>
+                  <span className="text-muted">Masuk</span>
+                  <div className="font-extrabold text-income"><Money value={sourceBreakdown.manual.income} /></div>
+                </div>
+                <div>
+                  <span className="text-muted">Keluar</span>
+                  <div className="font-extrabold text-expense"><Money value={sourceBreakdown.manual.expense} /></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Indikator Arus Kas Sehat 50 / 30 / 20 */}
         {activeIncome > 0 && (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <span className="font-extrabold text-text">Panduan Arus Kas Sehat (Aturan 50 / 30 / 20)</span>
+              <span className="text-[11px] text-muted">
+                {usingTargetAsBasis ? "Dihitung dari Target Gaji" : `Dihitung dari ${totalTrackedTx} transaksi ${monthLabel}`}
+              </span>
+            </div>
+
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-muted">
@@ -297,8 +502,8 @@ export function FinancialBarometer({
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted" data-amount>
                   {expense <= safeMaxExpense
-                    ? <>Sisa ruang <Money value={safeMaxExpense - expense} className="font-semibold text-income" /></>
-                    : <>Lewat <Money value={expense - safeMaxExpense} className="font-semibold text-expense" /></>}
+                    ? <>Sisa ruang aman <Money value={safeMaxExpense - expense} className="font-semibold text-income" /></>
+                    : <>Lewat batas <Money value={expense - safeMaxExpense} className="font-semibold text-expense" /></>}
                 </div>
               </div>
 
@@ -319,7 +524,7 @@ export function FinancialBarometer({
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted" data-amount>
                   {savingGap <= 0
-                    ? <>Aktual surplus <Money value={activeNet} className="font-semibold text-income" /></>
+                    ? <>Surplus aktual <Money value={activeNet} className="font-semibold text-income" /></>
                     : <>Kurang <Money value={savingGap} className="font-semibold text-[#D97706]" /> dari target</>}
                 </div>
               </div>
@@ -330,7 +535,7 @@ export function FinancialBarometer({
                   <Money value={safeDailyBudget} /> <span className="text-[11px] font-semibold text-muted">/ hari</span>
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted">
-                  Agar akhir bulan tetap surplus ≥ 20%
+                  Supaya akhir bulan tetap surplus ≥ 20%
                 </div>
               </div>
             </div>
@@ -344,17 +549,17 @@ export function FinancialBarometer({
               </div>
               <div className="grid grid-cols-3 gap-2 text-[11px]" data-amount>
                 <div className="min-w-0">
-                  <span className="inline-block size-2 rounded-full bg-primary mr-1" />
+                  <span className="mr-1 inline-block size-2 rounded-full bg-primary" />
                   <span className="font-semibold text-muted">50% Pokok</span>
                   <div className="truncate font-bold text-text"><Money value={idealNeeds50} /></div>
                 </div>
                 <div className="min-w-0">
-                  <span className="inline-block size-2 rounded-full bg-[#F59E0B] mr-1" />
+                  <span className="mr-1 inline-block size-2 rounded-full bg-[#F59E0B]" />
                   <span className="font-semibold text-muted">30% Gaya Hidup</span>
                   <div className="truncate font-bold text-text"><Money value={idealWants30} /></div>
                 </div>
                 <div className="min-w-0">
-                  <span className="inline-block size-2 rounded-full bg-income mr-1" />
+                  <span className="mr-1 inline-block size-2 rounded-full bg-income" />
                   <span className="font-semibold text-muted">20% Tabungan</span>
                   <div className="truncate font-bold text-income"><Money value={idealSaving20} /></div>
                 </div>

@@ -2,6 +2,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { payDebtAction, saveDebtAction, type ActionResult } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, cx, inputClass } from "./ui";
 import type { CategoryOption, WalletOption } from "./tx-form";
@@ -51,22 +52,25 @@ export function DebtForm({
         <input name="contactName" required maxLength={80} defaultValue={initial?.contactName} className={inputClass} placeholder="Contoh: Pak Andi" />
       </Field>
       <Field label="Nominal" error={err("amount")} hint="Mencatat hutang/piutang tidak mengubah saldo wallet">
-        <input
-          name="amount"
-          inputMode="numeric"
-          required
-          value={amountVal}
-          onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
-          className={inputClass + " num"}
-          placeholder="0"
-        />
+        <div className="flex items-center rounded-xl border border-line bg-surface px-3.5 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
+          <span className="text-sm font-extrabold text-[#0F172A]">Rp</span>
+          <input
+            name="amount"
+            inputMode="numeric"
+            required
+            value={amountVal}
+            onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
+            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            placeholder="0"
+          />
+        </div>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Tanggal" error={err("issuedOn")}>
-          <input type="date" name="issuedOn" required defaultValue={initial?.issuedOn ?? defaultDate} className={inputClass} />
+          <ModernDatePicker name="issuedOn" title="Pilih Tanggal" defaultValue={initial?.issuedOn ?? defaultDate} required />
         </Field>
         <Field label="Jatuh tempo (opsional)" error={err("dueOn")}>
-          <input type="date" name="dueOn" defaultValue={initial?.dueOn ?? ""} className={inputClass} />
+          <ModernDatePicker name="dueOn" title="Pilih Jatuh Tempo" defaultValue={initial?.dueOn ?? ""} clearable placeholder="Opsional" />
         </Field>
       </div>
       <Field label="Keterangan (opsional)" error={err("description")}>
@@ -107,14 +111,17 @@ export function PayDebtForm({
       <input type="hidden" name="debtId" value={debtId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <Field label="Nominal" error={err("amount")}>
-        <input
-          name="amount"
-          inputMode="numeric"
-          required
-          value={payVal}
-          onChange={(e) => setPayVal(formatNominalInput(e.target.value))}
-          className={inputClass + " num"}
-        />
+        <div className="flex items-center rounded-xl border border-line bg-surface px-3.5 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
+          <span className="text-sm font-extrabold text-[#0F172A]">Rp</span>
+          <input
+            name="amount"
+            inputMode="numeric"
+            required
+            value={payVal}
+            onChange={(e) => setPayVal(formatNominalInput(e.target.value))}
+            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+          />
+        </div>
       </Field>
       <Field label={kind === "receivable" ? "Masuk ke wallet" : "Dibayar dari wallet"} error={err("walletId")}>
         <ModernSelect
@@ -140,7 +147,7 @@ export function PayDebtForm({
         />
       </Field>
       <Field label="Tanggal" error={err("date")}>
-        <input type="date" name="date" required defaultValue={defaultDate} className={inputClass} />
+        <ModernDatePicker name="date" title="Pilih Tanggal Bayar" defaultValue={defaultDate} required />
       </Field>
       <Button type="submit" disabled={pending}>{pending ? "Menyimpan..." : "Simpan pembayaran"}</Button>
     </form>

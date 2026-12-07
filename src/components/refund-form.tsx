@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { refundAction, type ActionResult } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { ModernDatePicker } from "./modern-date-picker";
 import { Alert, Button, Field, inputClass } from "./ui";
 
 /** Form refund di halaman detail transaksi (Blueprint F.7). */
@@ -39,21 +40,24 @@ export function RefundForm({
       <input type="hidden" name="originalId" value={originalId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <Field label="Nominal refund" error={err("amount")}>
-        <input
-          name="amount"
-          inputMode="numeric"
-          required
-          value={refundVal}
-          onChange={(e) => setRefundVal(formatNominalInput(e.target.value))}
-          className={inputClass + " num"}
-          placeholder="0"
-        />
+        <div className="flex items-center rounded-xl border border-line bg-surface px-3.5 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
+          <span className="text-sm font-extrabold text-[#0F172A]">Rp</span>
+          <input
+            name="amount"
+            inputMode="numeric"
+            required
+            value={refundVal}
+            onChange={(e) => setRefundVal(formatNominalInput(e.target.value))}
+            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            placeholder="0"
+          />
+        </div>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Tanggal" error={err("date")}>
-          <input type="date" name="date" defaultValue={defaultDate} required className={inputClass} />
+          <ModernDatePicker name="date" title="Pilih Tanggal Refund" defaultValue={defaultDate} required />
         </Field>
-        <Field label="Jam"><input type="time" name="time" className={inputClass} /></Field>
+        <Field label="Jam"><input type="time" name="time" className={inputClass + " font-bold text-[#0F172A]"} /></Field>
       </div>
       <Field label="Keterangan (opsional)" error={err("description")}>
         <input name="description" maxLength={200} className={inputClass} placeholder="Contoh: barang dikembalikan" />

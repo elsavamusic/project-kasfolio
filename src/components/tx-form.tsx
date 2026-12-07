@@ -1,12 +1,13 @@
 "use client";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
-import { formatNominalInput } from "@/lib/money";
+import { formatNominalInput, formatRupiah } from "@/lib/money";
+import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Alert, Field, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
 
-export type WalletOption = { id: string; name: string; workspaceId: string; workspaceName: string; workspaceType?: "personal" | "business" };
+export type WalletOption = { id: string; name: string; balance?: number; workspaceId: string; workspaceName: string; workspaceType?: "personal" | "business" };
 
 /** Jenis transfer yang masuk akal untuk pasangan wallet ini (Blueprint F.5). */
 const KIND_OPTIONS = {
@@ -61,6 +62,7 @@ export function TxForm({
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [amountVal, setAmountVal] = useState<string>(initial.amount ? formatNominalInput(initial.amount) : "");
   const [feeVal, setFeeVal] = useState<string>(initial.fee ? formatNominalInput(initial.fee) : "");
+  const [dateVal, setDateVal] = useState<string>(initial.date);
   const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [fromId, setFromId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
@@ -163,7 +165,7 @@ export function TxForm({
             value={amountVal}
             onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
             required
-            className="w-full bg-transparent px-2.5 py-3.5 text-2xl font-extrabold text-text outline-none num"
+            className="w-full bg-transparent px-2.5 py-3.5 text-2xl font-extrabold text-[#0F172A] outline-none placeholder:text-muted/50 num"
             placeholder="0"
           />
           {amountVal && (
@@ -205,8 +207,17 @@ export function TxForm({
               title="Pilih wallet asal"
               value={fromId}
               onChange={setFromId}
-              options={wallets.map((w) => ({ value: w.id, label: label(w) }))}
+              options={wallets.map((w) => ({
+                value: w.id,
+                label: label(w),
+                hint: typeof w.balance === "number" ? `Saldo: ${formatRupiah(w.balance)}` : undefined,
+              }))}
             />
+            {typeof fromW?.balance === "number" && (
+              <span className="mt-1.5 block text-xs font-semibold text-muted" data-amount>
+                Saldo saat ini: <b className="font-extrabold text-[#0F172A]">{formatRupiah(fromW.balance)}</b>
+              </span>
+            )}
           </Field>
           <div className="flex justify-center -my-1">
             <button
@@ -229,9 +240,18 @@ export function TxForm({
               placeholder="Pilih wallet tujuan"
               options={[
                 { value: "", label: "Pilih wallet tujuan" },
-                ...wallets.map((w) => ({ value: w.id, label: label(w) })),
+                ...wallets.map((w) => ({
+                  value: w.id,
+                  label: label(w),
+                  hint: typeof w.balance === "number" ? `Saldo: ${formatRupiah(w.balance)}` : undefined,
+                })),
               ]}
             />
+            {typeof toW?.balance === "number" && (
+              <span className="mt-1.5 block text-xs font-semibold text-muted" data-amount>
+                Saldo tujuan: <b className="font-extrabold text-[#0F172A]">{formatRupiah(toW.balance)}</b>
+              </span>
+            )}
           </Field>
           <input type="hidden" name="kind" value={effectiveKind} />
           {kindOptions && (
@@ -246,14 +266,17 @@ export function TxForm({
             </Field>
           )}
           <Field label="Biaya admin (opsional)" error={err("fee")} hint="Dicatat sebagai pengeluaran terpisah di wallet asal">
-            <input
-              name="fee"
-              inputMode="numeric"
-              value={feeVal}
-              onChange={(e) => setFeeVal(formatNominalInput(e.target.value))}
-              className={inputClass}
-              placeholder="0"
-            />
+            <div className="flex items-center rounded-xl border border-line bg-surface px-3.5 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
+              <span className="text-sm font-extrabold text-[#0F172A]">Rp</span>
+              <input
+                name="fee"
+                inputMode="numeric"
+                value={feeVal}
+                onChange={(e) => setFeeVal(formatNominalInput(e.target.value))}
+                className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+                placeholder="0"
+              />
+            </div>
           </Field>
         </>
       ) : (
@@ -264,8 +287,17 @@ export function TxForm({
               title="Pilih wallet"
               value={walletId}
               onChange={setWalletId}
-              options={wallets.map((w) => ({ value: w.id, label: label(w) }))}
+              options={wallets.map((w) => ({
+                value: w.id,
+                label: label(w),
+                hint: typeof w.balance === "number" ? `Saldo: ${formatRupiah(w.balance)}` : undefined,
+              }))}
             />
+            {typeof wallet?.balance === "number" && (
+              <span className="mt-1.5 block text-xs font-semibold text-muted" data-amount>
+                Saldo wallet saat ini: <b className={cx("font-extrabold", wallet.balance < 0 ? "text-expense" : "text-[#0F172A]")}>{formatRupiah(wallet.balance)}</b>
+              </span>
+            )}
           </Field>
           <Field label="Kategori" error={err("categoryId")}>
             <ModernSelect
@@ -289,10 +321,10 @@ export function TxForm({
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Tanggal" error={err("date")}>
-          <input type="date" name="date" defaultValue={initial.date} required className={inputClass} />
+          <ModernDatePicker name="date" title="Pilih Tanggal Transaksi" value={dateVal} onChange={setDateVal} required />
         </Field>
         <Field label="Jam">
-          <input type="time" name="time" defaultValue={initial.time} className={inputClass} />
+          <input type="time" name="time" defaultValue={initial.time} className={inputClass + " font-bold text-[#0F172A]"} />
         </Field>
       </div>
 

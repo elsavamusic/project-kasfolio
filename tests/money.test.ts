@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupiah, parseRupiah } from "@/lib/money";
+import { formatNominalInput, formatRupiah, parseRupiah } from "@/lib/money";
 
 const ok = (input: unknown, opts = {}) => {
   const r = parseRupiah(input, opts);
@@ -78,5 +78,14 @@ describe("Validasi nominal (bagian 1 TEST-CASES)", () => {
     expect(formatRupiah(-5000)).toBe("−Rp5.000");
     expect(formatRupiah(5000, { sign: true })).toBe("+Rp5.000");
     expect(formatRupiah(0)).toBe("Rp0");
+  });
+  it("formatNominalInput memberi titik pemisah ribuan saat mengetik (2000 → 2.000, 20000 → 20.000)", () => {
+    expect(formatNominalInput("2000")).toBe("2.000");
+    expect(formatNominalInput("20000")).toBe("20.000");
+    expect(formatNominalInput("120000")).toBe("120.000");
+    expect(formatNominalInput("7500000")).toBe("7.500.000");
+    expect(formatNominalInput("00025000")).toBe("25.000");
+    expect(formatNominalInput("-500000", { allowNegative: true })).toBe("-500.000");
+    expect(formatNominalInput("")).toBe("");
   });
 });
