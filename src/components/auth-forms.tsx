@@ -86,13 +86,25 @@ export function LoginForm() {
           </button>
         </div>
       </Field>
-      <Button type="submit" disabled={loading} className="w-full">
+      <Button type="submit" disabled={loading} className="w-full py-3.5">
         {loading ? "Memproses..." : "Masuk"}
       </Button>
-      <div className="flex justify-between text-sm">
-        <Link href="/lupa-password" className="text-primary">Lupa password?</Link>
-        <Link href="/daftar" className="text-primary">Belum punya akun? Daftar</Link>
+      <div className="text-right text-sm">
+        <Link href="/lupa-password" className="font-semibold text-primary hover:underline">Lupa password?</Link>
       </div>
+      <div className="relative py-1">
+        <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-line" /></div>
+        <div className="relative flex justify-center text-xs"><span className="bg-card px-3 font-medium text-muted">Belum punya akun?</span></div>
+      </div>
+      <Link
+        href="/daftar"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-bold text-primary transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-white active:scale-[0.98]"
+      >
+        Daftar Akun dengan Email →
+      </Link>
+      <p className="text-center text-xs text-muted">
+        Terintegrasi verifikasi email otomatis untuk keamanan akun &amp; pengingat rekap bulanan.
+      </p>
     </form>
   );
 }
@@ -101,6 +113,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -120,15 +133,37 @@ export function RegisterForm() {
     setSentTo(email);
   }
 
+  async function resendVerification() {
+    if (!sentTo) return;
+    setLoading(true);
+    setError(null);
+    const { error } = await authClient.sendVerificationEmail({ email: sentTo, callbackURL: "/" });
+    setLoading(false);
+    if (error) return setError(pesan(error));
+    setResent(true);
+  }
+
   if (sentTo) {
     return (
       <div className="space-y-4 text-center">
-        <Alert tone="success">Hampir selesai!</Alert>
-        <p>
-          Kami mengirim link verifikasi ke <b>{sentTo}</b>. Buka email itu dan klik linknya untuk mengaktifkan akun.
+        <Alert tone="success">Email verifikasi sudah dikirim!</Alert>
+        {error && <Alert>{error}</Alert>}
+        {resent && <Alert tone="info">Link verifikasi baru telah dikirim ulang ke email kamu.</Alert>}
+        <p className="text-sm leading-relaxed text-text">
+          Kami mengirim link aktivasi ke <b className="font-bold">{sentTo}</b>. Buka kotak masuk email kamu dan klik tombol verifikasi untuk langsung masuk ke Kasfolio.
         </p>
-        <p className="text-sm text-muted">Tidak ada email? Cek folder spam, atau coba masuk untuk mengirim ulang.</p>
-        <Link href="/login" className="text-primary">Ke halaman masuk</Link>
+        <p className="text-xs text-muted">Belum masuk? Cek folder Spam/Promosi atau kirim ulang di bawah.</p>
+        <div className="flex flex-col gap-2 pt-1">
+          <Button type="button" variant="secondary" disabled={loading} onClick={resendVerification} className="w-full">
+            {loading ? "Mengirim ulang..." : "Kirim Ulang Email Verifikasi"}
+          </Button>
+          <Link
+            href="/login"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-4 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5"
+          >
+            Ke Halaman Masuk
+          </Link>
+        </div>
       </div>
     );
   }

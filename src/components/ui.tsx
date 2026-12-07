@@ -52,15 +52,18 @@ export function Button({
   children, variant = "primary", className, ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
   const styles = {
-    primary: "bg-primary text-white shadow-[0_2px_8px_rgba(10,104,244,0.22)] hover:bg-primary-dark",
-    secondary: "border border-line bg-surface text-text hover:bg-line/50",
-    danger: "bg-expense text-white shadow-[0_2px_8px_rgba(225,29,72,0.2)] hover:opacity-90",
-    ghost: "text-primary hover:bg-primary-soft",
+    primary:
+      "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:from-[#0A68F4] hover:to-primary-dark hover:shadow-[0_8px_22px_rgba(10,104,244,0.36)] active:translate-y-0 active:scale-[0.98]",
+    secondary:
+      "border border-line bg-surface text-text hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/60 hover:text-primary active:translate-y-0 active:scale-[0.98]",
+    danger:
+      "bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_4px_14px_rgba(225,29,72,0.26)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(225,29,72,0.34)] active:translate-y-0 active:scale-[0.98]",
+    ghost: "text-primary hover:bg-primary-soft active:scale-[0.98]",
   }[variant];
   return (
     <button
       {...props}
-      className={cx("rounded-xl px-4 py-3 text-sm font-bold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50", styles, className)}
+      className={cx("inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold transition-all duration-200 disabled:pointer-events-none disabled:opacity-50", styles, className)}
     >
       {children}
     </button>

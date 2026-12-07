@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { saveTransactionAction, type ActionResult } from "@/app/actions";
-import { Alert, Button, Field, cx, inputClass } from "./ui";
+import { Alert, Field, cx, inputClass } from "./ui";
 
 export type WalletOption = { id: string; name: string; workspaceId: string; workspaceName: string; workspaceType?: "personal" | "business" };
 
@@ -51,10 +51,11 @@ export function TxForm({
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
   const [mode, setMode] = useState<Mode>(initial.mode);
+  const [amountVal, setAmountVal] = useState<string>(initial.amount ?? "");
   const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [fromId, setFromId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
-  const [toId, setToId] = useState(initial.toWalletId ?? wallets[1]?.id ?? "");
+  const [toId, setToId] = useState(initial.toWalletId ?? wallets.find((w) => w.id !== (initial.walletId ?? wallets[0]?.id))?.id ?? wallets[1]?.id ?? "");
   const [kind, setKind] = useState(initial.kind ?? "regular");
   const fromW = wallets.find((w) => w.id === fromId);
   const toW = wallets.find((w) => w.id === toId);
@@ -76,6 +77,36 @@ export function TxForm({
   const err = (f: string) => (state.field === f ? state.error : undefined);
   const label = (w: WalletOption) => (showWorkspace ? `${w.name} (${w.workspaceName})` : w.name);
 
+  const addQuickAmount = (delta: number) => {
+    const clean = Number(amountVal.replace(/[^\d]/g, "")) || 0;
+    setAmountVal(String(clean + delta));
+  };
+
+  const modeAccent =
+    mode === "expense"
+      ? {
+          ring: "focus-within:border-expense focus-within:ring-expense/15",
+          text: "text-expense",
+          submit:
+            "bg-gradient-to-b from-[#F43F5E] to-expense text-white shadow-[0_4px_14px_rgba(225,29,72,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(225,29,72,0.36)] active:translate-y-0 active:scale-[0.98]",
+          label: "Simpan Pengeluaran",
+        }
+      : mode === "income"
+        ? {
+            ring: "focus-within:border-income focus-within:ring-income/15",
+            text: "text-income",
+            submit:
+              "bg-gradient-to-b from-[#10B981] to-income text-white shadow-[0_4px_14px_rgba(5,150,105,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(5,150,105,0.36)] active:translate-y-0 active:scale-[0.98]",
+            label: "Simpan Pemasukan",
+          }
+        : {
+            ring: "focus-within:border-primary focus-within:ring-primary/15",
+            text: "text-primary",
+            submit:
+              "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(10,104,244,0.36)] active:translate-y-0 active:scale-[0.98]",
+            label: "Simpan Transfer",
+          };
+
   if (wallets.length === 0) {
     return <Alert tone="info">Belum ada wallet aktif. Tambahkan wallet dulu di menu Wallet.</Alert>;
   }
@@ -88,7 +119,7 @@ export function TxForm({
       {initial.version !== undefined && <input type="hidden" name="version" value={initial.version} />}
       {idempotencyKey && <input type="hidden" name="idempotencyKey" value={idempotencyKey} />}
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-line/60 p-1">
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-surface p-1.5">
         {(["expense", "income", "transfer"] as Mode[]).map((m) => (
           <button
             key={m}
@@ -96,10 +127,14 @@ export function TxForm({
             disabled={lockMode && m !== mode}
             onClick={() => setMode(m)}
             className={cx(
-              "rounded-lg py-2 text-sm font-semibold disabled:opacity-40",
-              mode === m ? "bg-card shadow" : "text-muted",
-              mode === m && m === "expense" && "text-expense",
-              mode === m && m === "income" && "text-income",
+              "rounded-xl py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:opacity-40",
+              mode === m
+                ? m === "expense"
+                  ? "bg-expense text-white shadow-xs"
+                  : m === "income"
+                    ? "bg-income text-white shadow-xs"
+                    : "bg-primary text-white shadow-xs"
+                : "text-muted hover:text-text",
             )}
           >
             {m === "expense" ? "Keluar" : m === "income" ? "Masuk" : "Transfer"}
@@ -109,18 +144,47 @@ export function TxForm({
 
       {state.error && !state.field && <Alert>{state.error}</Alert>}
 
-      <Field label="Nominal" error={err("amount")} hint="Contoh: 25000, 25.000, atau 25rb">
-        <div className="flex items-center rounded-xl border border-line bg-card px-3 focus-within:border-primary">
-          <span className="text-muted">Rp</span>
+      <Field label="Nominal" error={err("amount")} hint="Bisa ketik 25000, 25.000, 25rb, atau ketuk tombol cepat">
+        <div className={cx("flex items-center rounded-2xl border border-line bg-surface px-4 transition focus-within:bg-card focus-within:ring-4", modeAccent.ring)}>
+          <span className={cx("text-lg font-extrabold", modeAccent.text)}>Rp</span>
           <input
             name="amount"
             inputMode="decimal"
             autoComplete="off"
-            defaultValue={initial.amount}
+            value={amountVal}
+            onChange={(e) => setAmountVal(e.target.value)}
             required
-            className="w-full bg-transparent px-2 py-3 text-2xl font-bold outline-none num"
+            className="w-full bg-transparent px-2.5 py-3.5 text-2xl font-extrabold text-text outline-none num"
             placeholder="0"
           />
+          {amountVal && (
+            <button
+              type="button"
+              onClick={() => setAmountVal("")}
+              aria-label="Hapus nominal"
+              className="rounded-full bg-line/70 px-2 py-0.5 text-xs font-bold text-muted hover:text-text"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {[
+            [10_000, "+10rb"],
+            [25_000, "+25rb"],
+            [50_000, "+50rb"],
+            [100_000, "+100rb"],
+            [500_000, "+500rb"],
+          ].map(([val, txt]) => (
+            <button
+              key={txt}
+              type="button"
+              onClick={() => addQuickAmount(val as number)}
+              className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-muted transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-95"
+            >
+              {txt}
+            </button>
+          ))}
         </div>
       </Field>
 
@@ -131,6 +195,18 @@ export function TxForm({
               {wallets.map((w) => <option key={w.id} value={w.id}>{label(w)}</option>)}
             </select>
           </Field>
+          <div className="flex justify-center -my-1">
+            <button
+              type="button"
+              onClick={() => {
+                setFromId(toId);
+                setToId(fromId);
+              }}
+              className="rounded-full border border-line bg-surface px-3.5 py-1 text-xs font-bold text-primary transition hover:bg-primary-soft active:scale-95"
+            >
+              ⇅ Tukar asal &amp; tujuan
+            </button>
+          </div>
           <Field label="Ke wallet" error={err("toWalletId")}>
             <select name="toWalletId" value={toId} onChange={(e) => setToId(e.target.value)} className={inputClass}>
               <option value="">Pilih wallet tujuan</option>
@@ -186,9 +262,16 @@ export function TxForm({
         </Field>
       )}
 
-      <Button type="submit" disabled={pending} className="w-full py-3">
-        {pending ? "Menyimpan..." : "Simpan"}
-      </Button>
+      <button
+        type="submit"
+        disabled={pending}
+        className={cx(
+          "w-full rounded-xl px-4 py-3.5 text-sm font-bold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
+          modeAccent.submit,
+        )}
+      >
+        {pending ? "Menyimpan..." : initial.id || initial.transferId ? "Simpan Perubahan" : modeAccent.label}
+      </button>
     </form>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
-import { Alert, Button, Field, WALLET_TYPE_LABEL, inputClass } from "./ui";
+import { Alert, Button, Field, WALLET_TYPE_LABEL, cx, inputClass } from "./ui";
 
-const COLORS = ["#2563EB", "#16A34A", "#DC2626", "#F59E0B", "#7C3AED", "#0EA5E9", "#EC4899", "#64748B"];
+const COLORS = ["#0A68F4", "#059669", "#E11D48", "#F59E0B", "#7C3AED", "#0EA5E9", "#EC4899", "#475569"];
 
 export function WalletForm({
   workspaces, initial, defaultDate,
@@ -16,19 +16,61 @@ export function WalletForm({
   };
 }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveWalletAction, {});
+  const [walletType, setWalletType] = useState(initial?.walletType ?? "bank");
+  const [color, setColor] = useState(initial?.color ?? COLORS[0]);
+  const [namePreview, setNamePreview] = useState(initial?.name ?? "");
   const err = (f: string) => (state.field === f ? state.error : undefined);
   return (
     <form action={action} className="space-y-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
+      <input type="hidden" name="walletType" value={walletType} />
+      <input type="hidden" name="color" value={color} />
       {state.error && !state.field && <Alert>{state.error}</Alert>}
+
+      {/* Live preview kartu wallet */}
+      <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-4">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-xs" style={{ background: color }}>
+          {(namePreview.trim()[0] || "W").toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-base font-bold text-text">{namePreview.trim() || "Nama Wallet Baru"}</div>
+          <div className="text-xs font-medium text-muted">{WALLET_TYPE_LABEL[walletType] ?? "Bank"}</div>
+        </div>
+      </div>
+
       <Field label="Nama wallet" error={err("name")} hint="Bebas, contoh: BCA, Cash Laci, GoPay">
-        <input name="name" required maxLength={50} defaultValue={initial?.name} className={inputClass} />
+        <input
+          name="name"
+          required
+          maxLength={50}
+          value={namePreview}
+          onChange={(e) => setNamePreview(e.target.value)}
+          placeholder="Contoh: BCA Utama"
+          className={inputClass}
+        />
       </Field>
-      <Field label="Jenis">
-        <select name="walletType" defaultValue={initial?.walletType ?? "bank"} className={inputClass}>
-          {Object.entries(WALLET_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-      </Field>
+
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-text/90">Jenis wallet</legend>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(WALLET_TYPE_LABEL).map(([v, l]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setWalletType(v)}
+              className={cx(
+                "rounded-full border px-3.5 py-2 text-xs font-bold transition active:scale-95",
+                walletType === v
+                  ? "border-primary bg-primary text-white shadow-[0_2px_8px_rgba(10,104,244,0.22)]"
+                  : "border-line bg-surface text-muted hover:border-primary/35 hover:text-text",
+              )}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       {!initial && workspaces.length > 1 && (
         <Field label="Workspace">
           <select name="workspaceId" className={inputClass}>
@@ -46,24 +88,31 @@ export function WalletForm({
         </Field>
       </div>
       <fieldset>
-        <legend className="mb-1 text-sm font-medium">Warna</legend>
-        <div className="flex flex-wrap gap-2">
-          {COLORS.map((c, i) => (
-            <label key={c} className="cursor-pointer">
-              <input type="radio" name="color" value={c} defaultChecked={initial ? initial.color === c : i === 0} className="peer sr-only" />
-              <span className="block size-8 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-primary" style={{ background: c }} />
-            </label>
+        <legend className="mb-2 text-[13px] font-semibold text-text/90">Warna identitas</legend>
+        <div className="flex flex-wrap gap-2.5">
+          {COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setColor(c)}
+              aria-label={`Pilih warna ${c}`}
+              className={cx(
+                "size-9 rounded-full transition active:scale-90",
+                color === c ? "ring-2 ring-primary ring-offset-2" : "opacity-80 hover:opacity-100",
+              )}
+              style={{ background: c }}
+            />
           ))}
         </div>
       </fieldset>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="includeInTotal" defaultChecked={initial?.includeInTotal ?? true} />
-        Hitung di total saldo
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-sm font-medium text-text">
+        <input type="checkbox" name="includeInTotal" defaultChecked={initial?.includeInTotal ?? true} className="size-4 accent-primary" />
+        <span>Hitung di total saldo Beranda</span>
       </label>
       <Field label="Catatan (opsional)">
-        <textarea name="notes" rows={2} defaultValue={initial?.notes ?? ""} className={inputClass} />
+        <textarea name="notes" rows={2} defaultValue={initial?.notes ?? ""} placeholder="Nomor rekening singkat atau fungsi wallet..." className={inputClass} />
       </Field>
-      <Button type="submit" disabled={pending} className="w-full">{pending ? "Menyimpan..." : "Simpan wallet"}</Button>
+      <Button type="submit" disabled={pending} className="w-full py-3.5">{pending ? "Menyimpan..." : "Simpan Wallet"}</Button>
     </form>
   );
 }

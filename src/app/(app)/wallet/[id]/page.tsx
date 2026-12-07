@@ -40,9 +40,19 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
         {info.negativeWarning && <div className="mt-2"><Alert tone="warn">Saldo negatif. Mungkin ada pemasukan yang belum dicatat.</Alert></div>}
         {info.openingAfterFirstTx && <div className="mt-2"><Alert tone="warn">Tanggal saldo awal lebih baru dari transaksi pertama di wallet ini. Cek lagi tanggal saldo awalnya.</Alert></div>}
         {!wallet.archivedAt && (
-          <div className="mt-3 flex gap-2">
-            <Link href={`/transaksi/baru?wallet=${id}`} className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white">+ Transaksi</Link>
-            <Link href={`/impor?wallet=${id}`} className="rounded-xl border border-line px-3 py-2 text-sm">Impor CSV</Link>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <Link href={`/transaksi/baru?jenis=expense&wallet=${id}`} className="rounded-xl bg-[#FEF2F2] px-3.5 py-2.5 text-center text-sm font-bold text-expense transition hover:opacity-85">
+              ↗ Keluar
+            </Link>
+            <Link href={`/transaksi/baru?jenis=income&wallet=${id}`} className="rounded-xl bg-[#ECFDF5] px-3.5 py-2.5 text-center text-sm font-bold text-income transition hover:opacity-85">
+              ↙ Masuk
+            </Link>
+            <Link href={`/transaksi/baru?jenis=transfer&wallet=${id}`} className="rounded-xl bg-primary-soft px-3.5 py-2.5 text-center text-sm font-bold text-primary transition hover:opacity-85">
+              ⇄ Transfer
+            </Link>
+            <Link href={`/impor?wallet=${id}`} className="rounded-xl border border-line bg-surface px-3.5 py-2.5 text-center text-sm font-semibold text-text transition hover:bg-line/50">
+              ↑ Impor CSV
+            </Link>
           </div>
         )}
       </Card>

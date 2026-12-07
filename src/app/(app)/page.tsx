@@ -68,7 +68,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <HideToggle />
           <Link
             href="/transaksi/baru"
-            className="rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-4 py-2 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(10,104,244,0.36)] active:scale-95"
           >
             + Catat transaksi
           </Link>
@@ -96,19 +96,35 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      {/* Quick Shortcuts Strip */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Link href="/transaksi/baru" className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
-          <span className="text-income">＋</span> Pemasukan / Keluar
+      {/* Quick Shortcuts Strip — synchronized colors & flows */}
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <Link
+          href="/transaksi/baru?jenis=expense"
+          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:scale-[0.98]"
+        >
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-base font-extrabold text-expense">↗</span>
+          <span>Pengeluaran</span>
         </Link>
-        <Link href="/wallet/baru" className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
-          <span>▣</span> Tambah Wallet
+        <Link
+          href="/transaksi/baru?jenis=income"
+          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-income/40 hover:bg-[#ECFDF5]/60 active:scale-[0.98]"
+        >
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-base font-extrabold text-income">↙</span>
+          <span>Pemasukan</span>
         </Link>
-        <Link href={`/hutang${qs}`} className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
-          <span>⇄</span> Hutang &amp; Piutang
+        <Link
+          href="/transaksi/baru?jenis=transfer"
+          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-primary/40 hover:bg-primary-soft/60 active:scale-[0.98]"
+        >
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-base font-extrabold text-primary">⇄</span>
+          <span>Transfer</span>
         </Link>
-        <a href={`/api/export/transaksi${qs}`} className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5">
-          <span>↓</span> Backup CSV
+        <a
+          href={`/api/export/transaksi${qs}`}
+          className="flex items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:border-primary/40 hover:bg-surface active:scale-[0.98]"
+        >
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface text-base font-extrabold text-text">↓</span>
+          <span>Backup CSV</span>
         </a>
       </div>
 
@@ -154,13 +170,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="flex flex-wrap gap-2">
             <Link
               href="/transaksi/baru"
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(10,104,244,0.36)] active:scale-95"
             >
               + Catat Transaksi
             </Link>
             <Link
               href="/wallet/baru"
-              className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-text transition hover:bg-line/50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-bold text-text transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/60 hover:text-primary active:scale-95"
             >
               + Wallet
             </Link>

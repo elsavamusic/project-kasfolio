@@ -99,8 +99,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           </div>
         </details>
         <div className="flex gap-2">
-          <button className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white">Terapkan</button>
-          {active && <Link href={ws ? `/transaksi?ws=${ws}` : "/transaksi"} className="rounded-xl border border-line px-4 py-2 text-sm">Reset</Link>}
+          <button className="rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_12px_rgba(10,104,244,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(10,104,244,0.34)] active:scale-95">Terapkan</button>
+          {active && <Link href={ws ? `/transaksi?ws=${ws}` : "/transaksi"} className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-text transition hover:bg-line/50">Reset</Link>}
         </div>
       </form>
 
