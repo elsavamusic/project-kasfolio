@@ -9,13 +9,18 @@ import { getUserTimezone } from "@/server/wallets";
 
 export const metadata = { title: "Catat Transaksi" };
 
-export default async function NewTxPage({ searchParams }: { searchParams: Promise<{ jenis?: string; wallet?: string }> }) {
+export default async function NewTxPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ jenis?: string; wallet?: string; nominal?: string }>;
+}) {
   const { user, db } = await requireUser();
   const sp = await searchParams;
   const tz = await getUserTimezone(db, user.id);
   const { wallets, categories, showWorkspace } = await txFormOptions(db, user.id);
   const now = new Date();
   const mode = sp.jenis === "income" || sp.jenis === "transfer" ? sp.jenis : "expense";
+  const initialAmount = sp.nominal && /^\d+$/.test(sp.nominal) && Number(sp.nominal) > 0 ? sp.nominal : undefined;
 
   const title =
     mode === "transfer"
@@ -40,12 +45,18 @@ export default async function NewTxPage({ searchParams }: { searchParams: Promis
         confirmUnsaved
       />
       <TxForm
-        key={`${mode}-${sp.wallet ?? ""}`}
+        key={`${mode}-${sp.wallet ?? ""}-${initialAmount ?? ""}`}
         wallets={wallets}
         categories={categories}
         showWorkspace={showWorkspace}
         idempotencyKey={randomUUID()}
-        initial={{ mode, walletId: sp.wallet, date: toLocalDateString(now, tz), time: toLocalTimeString(now, tz) }}
+        initial={{
+          mode,
+          walletId: sp.wallet,
+          amount: initialAmount,
+          date: toLocalDateString(now, tz),
+          time: toLocalTimeString(now, tz),
+        }}
       />
     </div>
   );

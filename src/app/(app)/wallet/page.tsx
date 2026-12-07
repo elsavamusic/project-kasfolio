@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArchiveWalletDialog } from "@/components/archive-wallet-dialog";
 import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
 import { MiniTutorial } from "@/components/mini-tutorial";
 import { Alert, Card, Empty, PageHeader, WALLET_TYPE_LABEL } from "@/components/ui";
@@ -88,6 +89,7 @@ export default async function WalletsPage() {
   const includedWallets = active.filter((w) => w.includeInTotal);
   const excludedCount = active.length - includedWallets.length;
   const grandTotal = includedWallets.reduce((s, w) => s + w.balance, 0);
+  const archivedTotal = archived.filter((w) => w.includeInTotal).reduce((s, w) => s + w.balance, 0);
   const positiveSum = Math.max(1, includedWallets.reduce((s, w) => s + Math.max(0, w.balance), 0));
 
   const groups = new Map<string, typeof active>();
@@ -106,16 +108,26 @@ export default async function WalletsPage() {
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
-              Total Saldo Seluruh Wallet
+              Total Saldo Wallet Aktif
             </div>
             <div className="mt-1.5 text-3xl font-extrabold tracking-tight sm:text-4xl" data-amount>
               <AnimatedCurrency value={grandTotal} type="balance" />
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 font-bold text-text">
-                <span className="size-2 rounded-full bg-income" />
+                <span className={active.length > 0 ? "size-2 rounded-full bg-income" : "size-2 rounded-full bg-neutral"} />
                 {active.length} wallet aktif
               </span>
+              {archived.length > 0 && (
+                <a
+                  href="#arsip"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-[#FFFBEB] px-3 py-1 font-semibold text-amber-900 transition hover:border-amber-400"
+                  data-amount
+                >
+                  <span>{archived.length} diarsipkan · Saldo historis</span>
+                  <FinancialAmount value={archivedTotal} type="balance" className="font-extrabold" />
+                </a>
+              )}
               {groups.size > 1 && (
                 <span className="rounded-full border border-line bg-card px-3 py-1 font-semibold text-muted">
                   {groups.size} buku keuangan
@@ -141,14 +153,31 @@ export default async function WalletsPage() {
 
       {active.length === 0 ? (
         <Empty>
-          <p className="font-semibold text-text">Belum ada wallet aktif</p>
-          <p className="mt-1 text-xs text-muted">Tambahkan rekening Bank (BCA, Mandiri, BRI), E-Wallet (DANA, GoPay), atau Dompet Cash untuk mulai melacak saldo.</p>
-          <Link
-            href="/wallet/baru"
-            className="mt-4 inline-flex items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm"
-          >
-            + Buat Wallet Pertama
-          </Link>
+          <p className="text-base font-extrabold text-[#0F172A]">Belum Ada Wallet Aktif</p>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
+            Tambahkan Wallet untuk mulai mencatat dan mengelola pemasukan, pengeluaran, serta saldo keuanganmu.
+          </p>
+          {archived.length > 0 && (
+            <p className="mx-auto mt-2.5 max-w-md rounded-xl border border-amber-200/80 bg-[#FFFBEB] px-3 py-2 text-xs text-amber-950">
+              Kamu memiliki <b>{archived.length} wallet yang diarsipkan</b>. Riwayat transaksi sebelumnya tetap tersimpan aman di bawah dan bisa diaktifkan kembali kapan saja.
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/wallet/baru"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2 text-sm font-bold text-white shadow-sm"
+            >
+              + Tambah Wallet
+            </Link>
+            {archived.length > 0 && (
+              <a
+                href="#arsip"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary"
+              >
+                Lihat Wallet Diarsipkan ({archived.length})
+              </a>
+            )}
+          </div>
         </Empty>
       ) : (
         <div className="space-y-6">
@@ -253,20 +282,38 @@ export default async function WalletsPage() {
       )}
 
       {archived.length > 0 && (
-        <details className="rounded-2xl border border-line bg-card p-4">
-          <summary className="cursor-pointer text-sm font-bold text-muted">
-            Wallet Diarsipkan ({archived.length})
+        <details id="arsip" open={active.length === 0} className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-[#0F172A]">
+            <span>Wallet Diarsipkan ({archived.length})</span>
+            <span className="text-xs font-semibold text-muted" data-amount>
+              Saldo historis: <FinancialAmount value={archivedTotal} type="balance" className="font-extrabold" />
+            </span>
           </summary>
+          <p className="mt-1.5 text-xs text-muted">
+            Wallet diarsipkan tidak muncul di form transaksi baru, tetapi seluruh riwayat transaksi &amp; laporan bulan sebelumnya tetap tersimpan.
+          </p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface/60">
             {archived.map((w) => (
-              <li key={w.id}>
-                <Link href={`/wallet/${w.id}`} className="flex items-center justify-between px-3.5 py-3 text-sm transition hover:bg-surface">
-                  <div>
-                    <div className="font-bold text-text">{w.name}</div>
-                    <div className="text-xs text-muted">{WALLET_TYPE_LABEL[w.walletType]} · Diarsipkan</div>
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <Link href={`/wallet/${w.id}`} className="min-w-0 flex-1 hover:underline">
+                  <div className="truncate font-bold text-text">{w.name}</div>
+                  <div className="text-xs text-muted">
+                    {WALLET_TYPE_LABEL[w.walletType]} · {w.workspaceName} · Diarsipkan
                   </div>
-                  <FinancialAmount value={w.balance} type="neutral" className="font-bold" />
                 </Link>
+                <div className="flex shrink-0 items-center gap-3">
+                  <div className="text-right" data-amount>
+                    <FinancialAmount value={w.balance} type="balance" className="font-extrabold" />
+                  </div>
+                  <ArchiveWalletDialog
+                    walletId={w.id}
+                    walletName={w.name}
+                    balance={w.balance}
+                    isArchived
+                    otherActiveWalletCount={active.length}
+                    compact
+                  />
+                </div>
               </li>
             ))}
           </ul>

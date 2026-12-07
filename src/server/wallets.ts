@@ -3,10 +3,10 @@
  * Saldo awal dicatat sebagai baris ledger jenis "opening" (Blueprint F.2),
  * jadi rumus saldo hanya satu: Σ(amount × direction).
  */
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "@/db/client";
-import { WALLET_TYPES, transactions, user, wallets } from "@/db/schema";
+import { WALLET_TYPES, importBatches, transactions, transfers, user, wallets } from "@/db/schema";
 import { localDateTimeToUtc, parseIsoDate, DEFAULT_TZ } from "@/lib/dates";
 import { parseRupiah } from "@/lib/money";
 import { assertWorkspace, getWalletFor, workspaceIdsFor } from "./access";
@@ -191,11 +191,75 @@ export async function countWalletActivity(db: Pick<DB, "select">, walletId: stri
   return Number(r.n);
 }
 
-/** Wallet yang sudah punya transaksi tidak boleh dihapus, hanya diarsipkan (AC-12). */
+export type WalletDeleteEligibility = {
+  canDelete: boolean;
+  reason: "has_transactions" | "has_relations" | "has_balance" | null;
+  activityCount: number;
+  transferCount: number;
+  importBatchCount: number;
+  balance: number;
+};
+
+/**
+ * Aturan Lifecycle DELETED:
+ * Wallet hanya boleh dihapus permanen apabila:
+ * 1. Belum pernah memiliki transaksi (termasuk yang di Sampah),
+ * 2. Tidak memiliki relasi pada transfer atau riwayat impor,
+ * 3. Tidak memiliki saldo (saldo aktual = Rp0 dan saldo awal = Rp0).
+ */
+export async function getWalletDeleteEligibility(
+  db: Pick<DB, "select">,
+  walletId: string,
+  openingBalance?: number,
+): Promise<WalletDeleteEligibility> {
+  const [activityCount, transferRow, batchRow, balanceMap, walletRow] = await Promise.all([
+    countWalletActivity(db, walletId),
+    db
+      .select({ n: sql<string>`count(*)` })
+      .from(transfers)
+      .where(or(eq(transfers.fromWalletId, walletId), eq(transfers.toWalletId, walletId))),
+    db
+      .select({ n: sql<string>`count(*)` })
+      .from(importBatches)
+      .where(eq(importBatches.walletId, walletId)),
+    balancesFor(db, [walletId]),
+    openingBalance === undefined
+      ? db.select({ openingBalance: wallets.openingBalance }).from(wallets).where(eq(wallets.id, walletId))
+      : Promise.resolve([{ openingBalance }]),
+  ]);
+
+  const transferCount = Number(transferRow[0]?.n ?? 0);
+  const importBatchCount = Number(batchRow[0]?.n ?? 0);
+  const balance = balanceMap.get(walletId) ?? 0;
+  const openBal = walletRow[0]?.openingBalance ?? 0;
+
+  if (activityCount > 0) {
+    return { canDelete: false, reason: "has_transactions", activityCount, transferCount, importBatchCount, balance };
+  }
+  if (transferCount > 0 || importBatchCount > 0) {
+    return { canDelete: false, reason: "has_relations", activityCount, transferCount, importBatchCount, balance };
+  }
+  if (balance !== 0 || openBal !== 0) {
+    return { canDelete: false, reason: "has_balance", activityCount, transferCount, importBatchCount, balance };
+  }
+  return { canDelete: true, reason: null, activityCount, transferCount, importBatchCount, balance };
+}
+
+/** Wallet yang punya transaksi, relasi data, atau saldo ≠ Rp0 tidak boleh dihapus permanen (AC-12). */
 export async function deleteWallet(db: DB, userId: string, walletId: string) {
   const before = await getWalletFor(db, userId, walletId, "manage");
-  if ((await countWalletActivity(db, walletId)) > 0) {
-    throw new AppError("CONFLICT", "Wallet ini sudah punya transaksi, jadi tidak bisa dihapus. Arsipkan saja.");
+  const check = await getWalletDeleteEligibility(db, walletId, before.openingBalance);
+  if (!check.canDelete) {
+    if (check.reason === "has_transactions") {
+      throw new AppError("CONFLICT", "Wallet ini sudah punya transaksi, jadi tidak bisa dihapus. Arsipkan saja agar riwayat tetap terjaga.");
+    }
+    if (check.reason === "has_relations") {
+      throw new AppError("CONFLICT", "Wallet ini masih terhubung dengan riwayat transfer atau impor data, jadi tidak bisa dihapus. Arsipkan saja.");
+    }
+    throw new AppError(
+      "CONFLICT",
+      "Wallet ini masih memiliki saldo. Pindahkan atau ubah saldonya ke Rp0 dulu, atau arsipkan wallet untuk mempertahankan saldo historis.",
+    );
   }
   await db.transaction(async (tx) => {
     await tx.delete(transactions).where(and(eq(transactions.walletId, walletId), eq(transactions.type, "opening")));

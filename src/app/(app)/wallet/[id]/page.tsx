@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archiveWalletAction, deleteWalletAction } from "@/app/actions";
+import { deleteWalletAction } from "@/app/actions";
+import { ArchiveWalletDialog } from "@/components/archive-wallet-dialog";
 import { ConfirmButton } from "@/components/confirm-button";
 import { AnimatedCurrency, FinancialAmount } from "@/components/financial-amount";
 import { ChevronDownIcon, EditIcon, PlusIcon, SparklesIcon, TrashIcon, WalletIcon } from "@/components/icons";
@@ -13,7 +14,7 @@ import { getWalletFor } from "@/server/access";
 import { requireUser } from "@/server/auth";
 import { AppError } from "@/server/errors";
 import { listTransactions } from "@/server/transactions";
-import { countWalletActivity, getUserTimezone, getWalletBalance, listWallets } from "@/server/wallets";
+import { getUserTimezone, getWalletBalance, getWalletDeleteEligibility, listWallets } from "@/server/wallets";
 
 export const metadata = { title: "Detail wallet" };
 
@@ -30,10 +31,13 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
   const tz = await getUserTimezone(db, user.id);
   const balance = await getWalletBalance(db, user.id, id);
   const allWallets = await listWallets(db, user.id, { includeArchived: true });
-  const activeWalletCount = allWallets.filter((w) => !w.archivedAt).length;
+  const activeWallets = allWallets.filter((w) => !w.archivedAt);
+  const activeWalletCount = activeWallets.length;
+  const otherActiveWalletCount = activeWallets.filter((w) => w.id !== id).length;
   const info = allWallets.find((w) => w.id === id)!;
   const history = await listTransactions(db, user.id, { walletId: id, limit: 100 });
-  const activity = await countWalletActivity(db, id);
+  const deleteCheck = await getWalletDeleteEligibility(db, id, wallet.openingBalance);
+  const activity = deleteCheck.activityCount;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -246,28 +250,28 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
                 <div>
                   <div className="text-sm font-extrabold text-[#0F172A]">Arsip &amp; Hapus Wallet</div>
                   <p className="text-xs text-muted">
-                    {activity > 0
-                      ? "Wallet yang sudah punya transaksi hanya bisa diarsipkan agar riwayat tetap aman."
-                      : "Wallet belum punya transaksi — kamu bisa mengarsipkan atau menghapus permanen."}
+                    {deleteCheck.canDelete
+                      ? "Wallet belum punya transaksi dan saldonya Rp0 — kamu bisa mengarsipkan atau menghapus permanen."
+                      : deleteCheck.reason === "has_transactions" || deleteCheck.reason === "has_relations"
+                        ? "Wallet yang sudah punya transaksi atau relasi transfer/impor tidak bisa dihapus permanen. Gunakan Arsip agar riwayat & laporan historis tetap aman."
+                        : "Wallet masih memiliki saldo (bukan Rp0). Pindahkan/kosongkan saldo menjadi Rp0 terlebih dahulu untuk menghapus permanen, atau gunakan Arsip."}
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <ConfirmButton
-                  action={archiveWalletAction.bind(null, id, !wallet.archivedAt)}
-                  label={wallet.archivedAt ? "Aktifkan Lagi" : "Arsipkan"}
-                  question={
-                    wallet.archivedAt
-                      ? undefined
-                      : "Wallet akan disembunyikan dari form transaksi baru, tetapi seluruh riwayat tetap aman. Lanjutkan?"
-                  }
+                <ArchiveWalletDialog
+                  walletId={id}
+                  walletName={wallet.name}
+                  balance={balance}
+                  isArchived={Boolean(wallet.archivedAt)}
+                  otherActiveWalletCount={otherActiveWalletCount}
                 />
-                {activity === 0 && (
+                {deleteCheck.canDelete && (
                   <ConfirmButton
                     action={deleteWalletAction.bind(null, id)}
                     label="Hapus Permanen"
                     variant="danger"
-                    question="Wallet ini belum punya transaksi dan akan dihapus permanen. Lanjutkan?"
+                    question="Wallet ini belum punya transaksi dan saldonya Rp0, sehingga akan dihapus permanen. Lanjutkan?"
                     confirmLabel="Ya, hapus"
                   />
                 )}

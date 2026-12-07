@@ -137,14 +137,58 @@ describe("Wallet dan saldo (bagian 2)", () => {
     await expectError(expense(w.id, 1_000), "VALIDATION", "diarsipkan");
   });
 
-  it("TC-037/038 hapus wallet", async () => {
+  it("TC-037/038 hapus wallet (hanya boleh jika 0 transaksi & saldo Rp0)", async () => {
     const used = await wallet("Dipakai", 100_000);
     const t = await expense(used.id, 5_000);
     await deleteTransaction(db, u.id, t.id); // di Sampah tetap dihitung "punya transaksi"
     await expectError(deleteWallet(db, u.id, used.id), "CONFLICT", "arsip");
-    const empty = await wallet("Kosong", 50_000);
+
+    // Wallet belum punya transaksi tapi masih bersaldo awal ≠ Rp0 -> ditolak hard delete
+    const withBalance = await wallet("Bersaldo", 50_000);
+    await expectError(deleteWallet(db, u.id, withBalance.id), "CONFLICT", "saldo");
+
+    // Setelah saldonya dikosongkan ke Rp0 -> boleh dihapus permanen
+    await updateWallet(db, u.id, withBalance.id, { openingBalance: 0 });
+    await deleteWallet(db, u.id, withBalance.id);
+    expect((await listWallets(db, u.id, { includeArchived: true })).map((x) => x.id)).not.toContain(withBalance.id);
+
+    // Wallet baru tanpa transaksi & saldo Rp0 -> langsung boleh dihapus permanen
+    const empty = await wallet("Kosong", 0);
     await deleteWallet(db, u.id, empty.id);
     expect((await listWallets(db, u.id, { includeArchived: true })).map((x) => x.id)).not.toContain(empty.id);
+  });
+
+  it("TC-038b arsip semua wallet: 0 wallet aktif, saldo historis terpisah, laporan tetap akurat & bisa diaktifkan lagi", async () => {
+    const w = await wallet("BCA Lama", 200_000);
+    await createTransaction(db, u.id, {
+      type: "income",
+      walletId: w.id,
+      categoryId: u.cat("Gaji", "income"),
+      amount: 1_000_000,
+      date: today(),
+    });
+    await expense(w.id, 300_000);
+
+    // Arsipkan satu-satunya wallet -> 0 wallet aktif
+    await setWalletArchived(db, u.id, w.id, true);
+    const dashArchived = await getDashboard(db, u.id);
+    expect(dashArchived.wallets).toHaveLength(0);
+    expect(dashArchived.totalBalance).toBe(0);
+    expect(dashArchived.archivedWalletsCount).toBe(1);
+    expect(dashArchived.archivedBalance).toBe(900_000);
+    // Laporan historis bulan berjalan tetap utuh
+    expect(dashArchived.income).toBe(1_000_000);
+    expect(dashArchived.expense).toBe(300_000);
+    expect(dashArchived.net).toBe(700_000);
+
+    // Aktifkan kembali -> saldo kembali ke Total Saldo Wallet Aktif tanpa selisih
+    await setWalletArchived(db, u.id, w.id, false);
+    const dashRestored = await getDashboard(db, u.id);
+    expect(dashRestored.wallets).toHaveLength(1);
+    expect(dashRestored.totalBalance).toBe(900_000);
+    expect(dashRestored.archivedWalletsCount).toBe(0);
+    expect(dashRestored.archivedBalance).toBe(0);
+    expect((await reconcile(db)).ok).toBe(true);
   });
 
   it("TC-039/040 nama wallet", async () => {

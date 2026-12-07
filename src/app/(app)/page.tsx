@@ -154,12 +154,41 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
 
       {d.wallets.length === 0 && (
-        <Card className="mb-4">
-          <p className="mb-2 font-semibold">Mulai dengan menambah wallet pertama</p>
-          <p className="mb-3 text-sm text-muted">Wallet adalah tempat uang kamu berada, misalnya BCA, Cash, atau GoPay.</p>
-          <Link href="/wallet/baru" className="inline-block rounded-xl bg-primary px-4 py-2 font-semibold text-white">
-            + Tambah wallet
-          </Link>
+        <Card className="mb-5 border-primary/20 bg-gradient-to-br from-white via-white to-primary-soft/45 p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="text-base font-extrabold text-[#0F172A]">Belum Ada Wallet Aktif</h2>
+              <p className="text-xs leading-relaxed text-muted">
+                Tambahkan Wallet untuk mulai mencatat dan mengelola pemasukan, pengeluaran, serta saldo keuanganmu.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                href="/wallet/baru"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+              >
+                + Tambah Wallet
+              </Link>
+              {d.archivedWalletsCount > 0 && (
+                <Link
+                  href="/wallet#arsip"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary"
+                >
+                  Lihat Wallet Diarsipkan ({d.archivedWalletsCount})
+                </Link>
+              )}
+            </div>
+          </div>
+          {d.archivedWalletsCount > 0 && (
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-[#FFFBEB]/80 px-3.5 py-2.5 text-xs text-amber-950">
+              <span>
+                Kamu memiliki <b>{d.archivedWalletsCount} wallet yang diarsipkan</b>. Riwayat transaksi &amp; laporan bulan sebelumnya tetap tersimpan aman di wallet tersebut.
+              </span>
+              <span className="shrink-0 font-bold" data-amount>
+                Saldo diarsipkan: <FinancialAmount value={d.archivedBalance} type="balance" className="font-extrabold" />
+              </span>
+            </div>
+          )}
         </Card>
       )}
 
@@ -176,7 +205,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-[13px] font-semibold text-muted">
-              Total Saldo{sel ? ` · ${sel.name}` : d.workspaces.length > 1 ? " · Semua Buku" : ""}
+              Total Saldo Wallet Aktif{sel ? ` · ${sel.name}` : d.workspaces.length > 1 ? " · Semua Buku" : ""}
             </div>
             <div className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl" data-amount>
               <AnimatedCurrency value={d.totalBalance} type="balance" />
@@ -185,6 +214,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span className="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-text">
                 {d.wallets.length} wallet aktif
               </span>
+              {d.archivedWalletsCount > 0 && (
+                <Link
+                  href="/wallet#arsip"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary"
+                  data-amount
+                >
+                  <span>{d.archivedWalletsCount} diarsipkan · Saldo historis</span>
+                  <FinancialAmount value={d.archivedBalance} type="balance" className="font-bold" />
+                </Link>
+              )}
               {savingRate !== null && (
                 <span
                   className={cx(
@@ -313,7 +352,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </Link>
           </div>
           {d.wallets.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada wallet.</p>
+            <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-4 text-xs leading-relaxed text-muted">
+              {d.archivedWalletsCount > 0 ? (
+                <>
+                  Saat ini belum ada wallet aktif. Kamu memiliki <b className="text-text">{d.archivedWalletsCount} wallet diarsipkan</b> (saldo historis{" "}
+                  <FinancialAmount value={d.archivedBalance} type="balance" className="font-bold" />).{" "}
+                  <Link href="/wallet#arsip" className="font-bold text-primary hover:underline">
+                    Aktifkan kembali atau tambah wallet baru →
+                  </Link>
+                </>
+              ) : (
+                "Belum ada wallet aktif. Tambahkan wallet untuk memantau distribusi saldo."
+              )}
+            </div>
           ) : (
             <ul className="space-y-2.5">
               {d.wallets.map((w) => {

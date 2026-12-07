@@ -299,7 +299,11 @@ export function FinancialBarometer({
                         : "bg-card text-muted",
                   )}
                 >
-                  {salaryRealizationPct ?? 0}% tercapai
+                  {(salaryRealizationPct ?? 0) >= 100
+                    ? "Target Tercapai"
+                    : (salaryRealizationPct ?? 0) > 0
+                      ? `${salaryRealizationPct}% tercapai`
+                      : "Belum ada pemasukan"}
                 </span>
                 <Link href="/target-gaji" className="text-[11px] font-bold text-primary hover:underline">
                   Ubah

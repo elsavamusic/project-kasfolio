@@ -377,6 +377,11 @@ export function TxForm({
                   </button>
                 ))}
               </div>
+              {numericAmount >= 1_000_000_000 && (
+                <div className="mt-2.5 rounded-xl border border-amber-300/80 bg-[#FFFBEB] px-3 py-2 text-xs text-amber-950">
+                  <b>Nominal sangat besar ({formatRupiah(numericAmount)}).</b> Pastikan jumlah nol sudah sesuai sebelum menyimpan.
+                </div>
+              )}
             </Field>
           </section>
 

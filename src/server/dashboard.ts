@@ -109,9 +109,16 @@ export async function getDashboard(db: DB, userId: string, opts: { year?: number
   const month = opts.month ?? cm.month;
   const { start, end } = monthRange(year, month, tz);
 
-  const walletList = await listWallets(db, userId, selected ? { workspaceId: selected.workspaceId } : {});
-  // Total saldo = Σ saldo wallet aktif yang "masuk total" (AC-70).
+  const allWallets = await listWallets(db, userId, {
+    includeArchived: true,
+    ...(selected ? { workspaceId: selected.workspaceId } : {}),
+  });
+  const walletList = allWallets.filter((w) => !w.archivedAt);
+  const archivedWallets = allWallets.filter((w) => Boolean(w.archivedAt));
+  // Total saldo aktif = Σ saldo wallet aktif yang "masuk total" (AC-70).
   const totalBalance = walletList.filter((w) => w.includeInTotal).reduce((s, w) => s + w.balance, 0);
+  // Saldo historis wallet yang diarsipkan (tetap dipisahkan agar tidak tercampur dengan saldo aktif).
+  const archivedBalance = archivedWallets.filter((w) => w.includeInTotal).reduce((s, w) => s + w.balance, 0);
   const [totals, top, recentRes, cross, debts, sourceRows, monthDateRows] = await Promise.all([
     periodTotals(db, wsIds, start, end),
     topExpenseCategories(db, wsIds, start, end),
@@ -214,6 +221,9 @@ export async function getDashboard(db: DB, userId: string, opts: { year?: number
     month,
     totalBalance,
     wallets: walletList,
+    archivedWalletsCount: archivedWallets.length,
+    archivedBalance,
+    archivedWallets,
     ...totals,
     prevIncome: prevTotals.income,
     prevExpense: prevTotals.expense,
