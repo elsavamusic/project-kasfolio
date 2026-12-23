@@ -38,7 +38,7 @@ const QUICK_FLOWS = [
   {
     href: "/struk",
     title: "Scan Struk / Bukti Transfer",
-    desc: "Upload screenshot myBCA/QRIS, auto-isi penerima & teks goals",
+    desc: "Upload screenshot myBCA/SeaBank/QRIS, auto-isi penerima & teks goals",
     icon: "▣",
     badge: "bg-[#ECFDF5] text-income",
   },
@@ -58,8 +58,8 @@ const QUICK_FLOWS = [
   },
   {
     href: "/impor",
-    title: "Impor Mutasi BCA (PDF) & CSV",
-    desc: "Upload PDF e-Statement BCA atau bulk CSV sekaligus",
+    title: "Impor Mutasi BCA, SeaBank & CSV",
+    desc: "Upload PDF mutasi bank atau bulk CSV sekaligus",
     icon: "↑",
     badge: "bg-surface text-text",
   },

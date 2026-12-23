@@ -32,7 +32,7 @@ describe("CSV dan parsing impor", () => {
     const m = guessMapping(["Tanggal", "Deskripsi", "Nominal", "Jenis", "Kategori"]);
     expect(Object.values(m)).toEqual(["date", "description", "amount", "type", "category"]);
     const bank = guessMapping(["Tgl", "Keterangan", "Debit", "Kredit", "Saldo"]);
-    expect(Object.values(bank)).toEqual(["date", "description", "debit", "credit", "ignore"]);
+    expect(Object.values(bank)).toEqual(["date", "description", "debit", "credit", "balance"]);
   });
   it("TC-183 kolom wajib tidak ada", () => {
     expect(mappingProblems(guessMapping(["foo", "bar"])).length).toBeGreaterThan(0);

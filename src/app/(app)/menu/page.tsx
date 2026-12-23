@@ -161,8 +161,8 @@ const GROUPS: Array<{
         href: "/impor",
         icon: "import",
         badge: "bg-primary-soft text-primary",
-        label: "Impor Mutasi (BCA PDF & CSV)",
-        desc: "Upload PDF e-Statement BCA langsung atau bulk CSV",
+        label: "Impor Mutasi (BCA, SeaBank & CSV)",
+        desc: "Upload PDF mutasi BCA / SeaBank atau bulk CSV",
       },
       {
         href: "/sampah",

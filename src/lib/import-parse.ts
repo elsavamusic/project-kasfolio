@@ -17,6 +17,9 @@ export type ImportField =
   | "tags"
   | "debit"
   | "credit"
+  | "reference"
+  | "balance"
+  | "check"
   | "ignore";
 
 export type ColumnMapping = Record<number, ImportField>;
@@ -31,6 +34,9 @@ const HEADER_SYNONYMS: Record<Exclude<ImportField, "ignore">, string[]> = {
   notes: ["catatan", "notes", "note", "memo"],
   tags: ["tag", "tags", "label"],
   debit: ["debit", "debet", "keluar", "uang keluar", "pengeluaran"],
+  reference: ["referensi", "no referensi", "no. referensi", "nomor referensi", "reference", "reference no", "reference id", "ref", "no ref", "no. ref", "id transaksi", "no. transaksi", "no transaksi"],
+  balance: ["saldo", "saldo akhir", "balance"],
+  check: ["periksa"],
   credit: ["kredit", "credit", "masuk", "uang masuk", "pemasukan"],
 };
 
@@ -111,6 +117,12 @@ export type ParsedRow = {
   categoryName: string | null;
   subcategoryName: string | null;
   notes: string | null;
+  /** Nomor referensi bank, bila ada kolomnya. */
+  reference: string | null;
+  /** Saldo setelah transaksi, hanya untuk ditampilkan. */
+  balance: number | null;
+  /** Alasan pembaca PDF ragu pada baris ini. */
+  doubt: string | null;
   tags: string[];
   errors: string[];
 };
@@ -134,6 +146,7 @@ export function parseRows(rows: string[][], mapping: ColumnMapping, hasHeader = 
     date: col("date"), description: col("description"), amount: col("amount"), type: col("type"),
     category: col("category"), subcategory: col("subcategory"), notes: col("notes"), tags: col("tags"),
     debit: col("debit"), credit: col("credit"),
+    reference: col("reference"), balance: col("balance"), check: col("check"),
   };
   const get = (r: string[], i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
   const body = hasHeader ? rows.slice(1) : rows;
@@ -183,6 +196,8 @@ export function parseRows(rows: string[][], mapping: ColumnMapping, hasHeader = 
       errors.push("Nominal kosong.");
     }
 
+    const saldo = parseRupiah(get(r, idx.balance), { allowNegative: true, allowZero: true });
+
     const tags = get(r, idx.tags)
       .split(",")
       .map((t) => t.trim())
@@ -198,6 +213,9 @@ export function parseRows(rows: string[][], mapping: ColumnMapping, hasHeader = 
       categoryName: get(r, idx.category) || null,
       subcategoryName: get(r, idx.subcategory) || null,
       notes: get(r, idx.notes).slice(0, 1000) || null,
+      reference: get(r, idx.reference).slice(0, 100) || null,
+      balance: saldo.ok ? saldo.value : null,
+      doubt: get(r, idx.check) || null,
       tags,
       errors,
     };

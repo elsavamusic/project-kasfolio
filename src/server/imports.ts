@@ -1,9 +1,10 @@
 /**
  * Impor CSV (Blueprint 2.4): pratinjau → konfirmasi → simpan atomik → bisa dibatalkan.
  */
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, like, lt, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { categories, categoryRules, importBatches, transactions } from "@/db/schema";
+import { normalizeReference, notesWithReference, referenceFromNotes, type BankId } from "@/lib/bank-source";
 import { parseCsv } from "@/lib/csv";
 import { localDateTimeToUtc, toLocalDateString, zonedToUtc } from "@/lib/dates";
 import {
@@ -36,6 +37,10 @@ export type PreviewRow = {
   type: "income" | "expense" | null;
   categoryId: string | null;
   notes: string | null;
+  reference: string | null;
+  balance: number | null;
+  /** Pembaca mutasi ragu: jangan ikut dicentang massal. */
+  doubtful: boolean;
   tags: string[];
   status: RowStatus;
   reasons: string[];
@@ -68,7 +73,7 @@ async function loadRules(db: DB, workspaceId: string): Promise<Rule[]> {
 export async function previewImport(
   db: DB,
   userId: string,
-  input: { walletId: string; text: string; mapping?: ColumnMapping },
+  input: { walletId: string; text: string; mapping?: ColumnMapping; bank?: BankId },
 ): Promise<PreviewResult> {
   const wallet = await getWalletFor(db, userId, input.walletId, "write");
   if (wallet.archivedAt) throw invalid(`Wallet "${wallet.name}" sudah diarsipkan.`);
@@ -93,19 +98,33 @@ export async function previewImport(
 
   // Transaksi yang sudah ada di wallet ini, untuk deteksi duplikat.
   const dates = parsed.map((p) => p.date).filter((d): d is string => !!d).sort();
-  const existingKeys = new Set<string>();
+  /** Kunci tanggal+nominal+arah+deskripsi → nomor referensinya ("" bila tidak punya). */
+  const existingKeys = new Map<string, Set<string>>();
+  const existingRefs = new Set<string>();
+  /** tanggal|nominal|arah → deskripsi transaksi yang sudah ada. */
+  const existingAmounts = new Map<string, string>();
   if (dates.length) {
     const [y1, m1, d1] = dates[0].split("-").map(Number);
     const [y2, m2, d2] = dates[dates.length - 1].split("-").map(Number);
     const start = zonedToUtc(y1, m1, d1, 0, 0, tz);
     const end = new Date(zonedToUtc(y2, m2, d2, 0, 0, tz).getTime() + 24 * 3600 * 1000);
     const existing = await db
-      .select({ occurredAt: transactions.occurredAt, amount: transactions.amount, direction: transactions.direction, description: transactions.description })
+      .select({ occurredAt: transactions.occurredAt, amount: transactions.amount, direction: transactions.direction, description: transactions.description, notes: transactions.notes })
       .from(transactions)
       .where(and(eq(transactions.walletId, wallet.id), isNull(transactions.deletedAt), gte(transactions.occurredAt, start), lt(transactions.occurredAt, end)));
     for (const e of existing) {
-      existingKeys.add(dupKey(toLocalDateString(e.occurredAt, tz), e.amount, e.direction, e.description ?? ""));
+      const day = toLocalDateString(e.occurredAt, tz);
+      const key = dupKey(day, e.amount, e.direction, e.description ?? "");
+      existingKeys.set(key, (existingKeys.get(key) ?? new Set()).add(referenceFromNotes(e.notes)));
+      existingAmounts.set(`${day}|${e.amount}|${e.direction}`, e.description ?? "tanpa deskripsi");
     }
+  }
+  if (parsed.some((p) => p.reference)) {
+    const withRef = await db
+      .select({ notes: transactions.notes })
+      .from(transactions)
+      .where(and(eq(transactions.walletId, wallet.id), isNull(transactions.deletedAt), like(transactions.notes, "%Ref: %")));
+    for (const e of withRef) existingRefs.add(referenceFromNotes(e.notes));
   }
   const seenInFile = new Set<string>();
 
@@ -148,23 +167,40 @@ export async function previewImport(
 
     let status: RowStatus = "ready";
     if (reasons.length && (!type || p.errors.length)) status = "error";
-    else if (needsReview) status = "review";
+    else if (needsReview || p.doubt) status = "review";
+    if (p.doubt) reasons.unshift(p.doubt);
 
     if (status !== "error" && p.date && p.amount !== null && type) {
-      const key = dupKey(p.date, p.amount, type === "income" ? 1 : -1, p.description);
-      if (existingKeys.has(key)) {
+      const direction = type === "income" ? 1 : -1;
+      const key = dupKey(p.date, p.amount, direction, p.description);
+      const ref = normalizeReference(p.reference);
+      const sameKey = existingKeys.get(key);
+      const similar = input.bank === "seabank" ? existingAmounts.get(`${p.date}|${p.amount}|${direction}`) : undefined;
+      // Nomor referensi adalah identitas utama. Kombinasi tanggal, nominal, arah, dan deskripsi
+      // dipakai bila salah satu sisi tidak punya nomor referensi.
+      if (ref && existingRefs.has(ref)) {
+        status = "duplicate";
+        reasons.push("Duplikat: nomor referensi ini sudah tercatat di wallet ini.");
+      } else if (ref && seenInFile.has(ref)) {
+        status = "duplicate";
+        reasons.push("Duplikat: nomor referensi yang sama muncul lebih dulu di file.");
+      } else if (sameKey && (!ref || sameKey.has(""))) {
         status = "duplicate";
         reasons.push("Kemungkinan duplikat: transaksi yang sama sudah ada di wallet ini.");
-      } else if (seenInFile.has(key)) {
+      } else if (!ref && seenInFile.has(key)) {
         status = "duplicate";
         reasons.push("Kemungkinan duplikat: baris yang sama muncul lebih dulu di file.");
+      } else if (!ref && similar !== undefined) {
+        status = "duplicate";
+        reasons.push(`Mungkin sudah tercatat: ada "${similar}" dengan tanggal dan nominal yang sama.`);
       }
-      seenInFile.add(key);
+      seenInFile.add(ref || key);
     }
     return {
       line: p.line, date: p.date, description: p.description, amount: p.amount, type, categoryId,
-      notes: p.notes, tags: p.tags, status, reasons,
-      include: status === "ready" || status === "review",
+      notes: notesWithReference(p.notes, p.reference), reference: p.reference, balance: p.balance, doubtful: !!p.doubt,
+      tags: p.tags, status, reasons,
+      include: (status === "ready" || status === "review") && !p.doubt,
     };
   });
 
@@ -187,6 +223,52 @@ function findCategory(cats: CatRow[], name: string, sub: string | null, type: "i
     if (child) return child;
   }
   return parentFirst;
+}
+
+/**
+ * Cari transaksi yang tampaknya sama dengan bukti satuan yang akan disimpan.
+ * "reference" = nomor referensi sama (pasti dobel); "similar" = tanggal, nominal, dan arah sama.
+ */
+export async function findReceiptDuplicate(
+  db: DB,
+  userId: string,
+  input: { walletId: string; date: string; amount: number; type: "income" | "expense"; reference?: string; idempotencyKey?: string },
+): Promise<{ kind: "reference" | "similar"; description: string } | null> {
+  const wallet = await getWalletFor(db, userId, input.walletId, "write");
+  // Klik ganda pada form yang sama ditangani createTransaction, bukan dianggap bukti dobel.
+  const key = input.idempotencyKey?.trim().slice(0, 100);
+  const active = and(
+    eq(transactions.walletId, wallet.id),
+    isNull(transactions.deletedAt),
+    key ? sql`${transactions.idempotencyKey} is distinct from ${key}` : undefined,
+  );
+  const ref = normalizeReference(input.reference);
+  if (ref) {
+    const rows = await db
+      .select({ notes: transactions.notes, description: transactions.description })
+      .from(transactions)
+      .where(and(active, like(transactions.notes, "%Ref: %")));
+    const hit = rows.find((r) => referenceFromNotes(r.notes) === ref);
+    if (hit) return { kind: "reference", description: hit.description ?? "tanpa deskripsi" };
+  }
+  const date = parseImportDate(input.date);
+  if (!date) return null;
+  const tz = await getUserTimezone(db, userId);
+  const [y, m, d] = date.split("-").map(Number);
+  const start = zonedToUtc(y, m, d, 0, 0, tz);
+  const rows = await db
+    .select({ notes: transactions.notes, description: transactions.description })
+    .from(transactions)
+    .where(and(
+      active,
+      eq(transactions.amount, input.amount),
+      eq(transactions.direction, input.type === "income" ? 1 : -1),
+      gte(transactions.occurredAt, start),
+      lt(transactions.occurredAt, new Date(start.getTime() + 24 * 3600 * 1000)),
+    ));
+  // Dua nomor referensi yang berbeda berarti dua transaksi berbeda.
+  const hit = rows.find((r) => !ref || !referenceFromNotes(r.notes));
+  return hit ? { kind: "similar", description: hit.description ?? "tanpa deskripsi" } : null;
 }
 
 /* --------------------------------- Simpan --------------------------------- */

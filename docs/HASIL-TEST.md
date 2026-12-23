@@ -2,6 +2,19 @@
 
 > Pengerasan produksi Neon + Vercel: 7 Desember 2026 (bagian atas). Fase 2 bagian A: 6 Desember 2026. Fase 1: 3 Desember 2026.
 
+## Mutasi SeaBank dan deteksi bank (23 Desember 2026)
+
+| Uji | Hasil |
+|---|---|
+| Test otomatis (`npm test`) | **225 lulus, 0 gagal** (21 baru di `tests/seabank.test.ts`) |
+| PDF Rekening Koran SeaBank asli, 5 halaman | 44/44 transaksi, total masuk, keluar, dan saldo akhir cocok (selisih Rp0) |
+| Upload PDF yang sama dua kali | 44/44 terdeteksi duplikat, termasuk baris yang judulnya sudah dikoreksi |
+| Screenshot Bukti Transaksi SeaBank asli | Nominal, tanggal, jam, arah masuk, pengirim, dan referensi terbaca; scan ulang ditolak |
+| PDF berformat BCA (data karangan) di browser | Dikenali sebagai BCA, total cocok |
+| PDF tak dikenal, gambar buram, gambar di menu impor | Pesan jelas, tidak ada yang tersimpan |
+
+Belum diuji: PDF BCA asli dari myBCA dan KlikBCA (filenya belum ada), CSV/Excel dari SeaBank, bukti SeaBank untuk uang keluar dan biaya admin (belum ada contoh asli).
+
 ## Pengerasan Produksi, UI/UX Modern, Impor BCA PDF & Audit Menyeluruh (7 Desember 2026)
 
 | Jenis test | Jumlah | Hasil |

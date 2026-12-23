@@ -2,10 +2,16 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { commitImportAction, previewImportAction } from "@/app/actions";
-import { readBcaPdfInBrowser } from "@/lib/bca-pdf-browser";
-import { bcaStatementToCsv, type BcaParseResult } from "@/lib/bca-statement";
+import { BANKS, type BankId } from "@/lib/bank-source";
+import { bcaStatementToCsv } from "@/lib/bca-statement";
+import { reviseRow, type RowPatch } from "@/lib/import-edit";
 import type { ImportField } from "@/lib/import-parse";
+import { formatNominalInput } from "@/lib/money";
+import { seabankStatementToCsv, type StatementResult } from "@/lib/seabank-statement";
+import { readStatementPdfInBrowser } from "@/lib/statement-pdf-browser";
 import type { PreviewResult, PreviewRow, RowStatus } from "@/server/imports";
+import { BankBadge, BankLogo, SupportedBanks } from "./bank-badge";
+import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Alert, Button, Card, Field, Money, cx, inputClass } from "./ui";
 import { notifyPopup } from "./validation-popup";
@@ -24,6 +30,9 @@ const FIELD_LABEL: Record<ImportField, string> = {
   tags: "Tag",
   debit: "Debit (keluar)",
   credit: "Kredit (masuk)",
+  reference: "No. referensi",
+  balance: "Saldo",
+  check: "Perlu diperiksa",
   ignore: "— Abaikan —",
 };
 
@@ -38,7 +47,7 @@ const STATUS: Record<RowStatus, { label: string; cls: string; badge: string; des
     label: "Perlu dicek",
     cls: "text-[#D97706]",
     badge: "bg-[#FFFBEB] text-[#D97706]",
-    desc: "Kategori belum pasti — bisa langsung diubah",
+    desc: "Kategori atau hasil baca belum pasti, bisa dikoreksi",
   },
   duplicate: {
     label: "Duplikat",
@@ -54,6 +63,13 @@ const STATUS: Record<RowStatus, { label: string; cls: string; badge: string; des
   },
 };
 
+/** Ubah hasil baca PDF menjadi CSV impor. BCA tetap memakai konversi yang sudah ada. */
+function statementToCsv(result: StatementResult, excludeSelfTransfers: boolean) {
+  return result.source.bank === "bca"
+    ? bcaStatementToCsv(result, { excludeSelfTransfers })
+    : seabankStatementToCsv(result, { excludeSelfTransfers });
+}
+
 export function ImportWizard({
   wallets,
   categories,
@@ -63,16 +79,19 @@ export function ImportWizard({
   categories: CatOpt[];
   defaultWalletId?: string;
 }) {
-  const [sourceMode, setSourceMode] = useState<"bca_pdf" | "csv">("bca_pdf");
+  const [sourceMode, setSourceMode] = useState<"bank_pdf" | "csv">("bank_pdf");
   const [walletId, setWalletId] = useState(defaultWalletId ?? wallets[0]?.id ?? "");
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
 
-  // State khusus BCA PDF e-Statement
+  // State PDF mutasi bank (BCA / SeaBank)
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfPassword, setPdfPassword] = useState("");
   const [needsPassword, setNeedsPassword] = useState(false);
   const [parsingPdf, setParsingPdf] = useState(false);
-  const [bcaResult, setBcaResult] = useState<BcaParseResult | null>(null);
+  const [statement, setStatement] = useState<StatementResult | null>(null);
+  const [chosenBank, setChosenBank] = useState<BankId | undefined>();
+  const [askBank, setAskBank] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
   const [excludeSelfTransfers, setExcludeSelfTransfers] = useState(false);
 
   const [preview, setPreview] = useState<PreviewResult | null>(null);
@@ -89,40 +108,46 @@ export function ImportWizard({
   const cats = useMemo(() => categories.filter((c) => c.workspaceId === wallet?.workspaceId), [categories, wallet?.workspaceId]);
 
   const selfTransferCount = useMemo(
-    () => (bcaResult ? bcaResult.transactions.filter((t) => t.possibleSelfTransfer).length : 0),
-    [bcaResult],
+    () => (statement ? statement.transactions.filter((t) => t.possibleSelfTransfer).length : 0),
+    [statement],
   );
 
-  async function parseSelectedBcaPdf(targetFile: File, password?: string) {
+  async function parseSelectedPdf(targetFile: File, password?: string, bank?: BankId) {
     setError(null);
     setParsingPdf(true);
-    const res = await readBcaPdfInBrowser(targetFile, password || undefined);
+    const res = await readStatementPdfInBrowser(targetFile, password || undefined, bank);
     setParsingPdf(false);
+    setAskBank(!res.ok && res.reason === "unknown_bank");
     if (!res.ok) {
-      setBcaResult(null);
-      setNeedsPassword(res.needsPassword);
-      setError(res.message);
+      const locked = res.reason === "password";
+      setStatement(null);
+      setNeedsPassword(locked);
+      // Password dan pilihan bank punya kotak isian sendiri, jadi tidak perlu pesan error ganda.
+      setError(res.reason === "error" ? res.message : null);
       notifyPopup({
-        tone: res.needsPassword ? "warn" : "error",
-        title: res.needsPassword ? "PDF Terkunci Password" : "Upload Mutasi Gagal",
+        tone: res.reason === "error" ? "error" : "warn",
+        title: locked ? "PDF Terkunci Password" : res.reason === "unknown_bank" ? "Pilih Bank Dulu" : "Upload Mutasi Gagal",
         message: res.message,
       });
       return;
     }
     setNeedsPassword(false);
-    setBcaResult(res.data);
+    setStatement(res.data);
     notifyPopup({
       tone: "success",
-      title: "Mutasi BCA Berhasil Dibaca!",
-      message: `${res.data.transactions.length} transaksi (${res.data.periodLabel ?? `${res.data.month}/${res.data.year}`}) terbaca dengan ${res.data.checksum.matched ? "total 100% cocok dengan ringkasan BCA" : "siap diperiksa"}.`,
+      title: `Mutasi ${BANKS[res.data.source.bank].name} Berhasil Dibaca!`,
+      message: `${res.data.transactions.length} transaksi (${res.data.periodLabel ?? `${res.data.month}/${res.data.year}`}) terbaca dengan ${res.data.checksum.matched ? `total 100% cocok dengan ringkasan ${BANKS[res.data.source.bank].name}` : "siap diperiksa"}.`,
     });
   }
 
   async function onPdfChange(e: React.ChangeEvent<HTMLInputElement>) {
     setError(null);
-    setBcaResult(null);
+    setStatement(null);
     setNeedsPassword(false);
     setPdfPassword("");
+    setAskBank(false);
+    setChosenBank(undefined);
+    setPdfFile(null);
     const f = e.target.files?.[0];
     if (!f) return;
     if (f.size > 15 * 1024 * 1024) {
@@ -132,26 +157,28 @@ export function ImportWizard({
       return;
     }
     if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") {
-      const msg = "Format file salah. Pilih file mutasi berformat .pdf resmi dari myBCA / KlikBCA.";
+      const msg = f.type.startsWith("image/")
+        ? "File ini gambar. Untuk screenshot bukti satu transaksi, pakai menu Scan Struk. Di sini pilih PDF mutasi dari BCA atau SeaBank."
+        : "Format file salah. Pilih PDF mutasi dari myBCA, KlikBCA, atau SeaBank.";
       setError(msg);
       notifyPopup({ tone: "error", title: "Format File Tidak Didukung", message: msg });
       return;
     }
     setPdfFile(f);
-    await parseSelectedBcaPdf(f);
+    await parseSelectedPdf(f);
   }
 
-  function downloadBcaCleanCsv() {
-    if (!bcaResult) return;
-    const csv = "\uFEFF" + bcaStatementToCsv(bcaResult, { excludeSelfTransfers });
+  function downloadCleanCsv() {
+    if (!statement) return;
+    const csv = "\uFEFF" + statementToCsv(statement, excludeSelfTransfers);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    const periodSlug = (bcaResult.periodLabel ?? `${bcaResult.year}-${String(bcaResult.month).padStart(2, "0")}`)
+    const periodSlug = (statement.periodLabel ?? `${statement.year}-${String(statement.month).padStart(2, "0")}`)
       .toLowerCase()
       .replace(/\s+/g, "-");
     a.href = url;
-    a.download = `mutasi-bca-${periodSlug}.csv`;
+    a.download = `mutasi-${statement.source.bank}-${periodSlug}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -173,7 +200,7 @@ export function ImportWizard({
       return;
     }
     if (!/\.(csv|txt)$/i.test(f.name) && !f.type.includes("csv") && !f.type.includes("text")) {
-      const msg = "Format file salah. Upload file mutasi berformat .csv (atau gunakan tab Mutasi BCA untuk file .pdf).";
+      const msg = "Format file salah. Upload file mutasi berformat .csv (atau gunakan tab Mutasi Bank untuk file .pdf).";
       setError(msg);
       notifyPopup({ tone: "error", title: "Format File Tidak Didukung", message: msg });
       return;
@@ -199,7 +226,7 @@ export function ImportWizard({
       }
       if (csvOverride) setFile(csvOverride);
       setError(null);
-      const r = await previewImportAction(walletId, target.text, mapping);
+      const r = await previewImportAction(walletId, target.text, mapping, sourceMode === "bank_pdf" ? statement?.source.bank : undefined);
       if (r.error || !r.data) {
         const msg = r.error ?? "Gagal membaca file mutasi. Pastikan format kolom sudah benar.";
         setError(msg);
@@ -210,6 +237,7 @@ export function ImportWizard({
       setRows(r.data.rows);
       setFilter("all");
       setLearn({});
+      setEditing(null);
       setCommitKey(crypto.randomUUID());
       setStep("preview");
       if (r.data.problems.length > 0) {
@@ -228,56 +256,40 @@ export function ImportWizard({
       }
     });
 
-  function proceedFromBcaPdf() {
-    if (!bcaResult) return;
-    const csvText = bcaStatementToCsv(bcaResult, { excludeSelfTransfers });
-    const name = pdfFile?.name ? `${pdfFile.name.replace(/\.pdf$/i, "")}.csv` : "mutasi-bca.csv";
+  function proceedFromPdf() {
+    if (!statement) return;
+    const csvText = statementToCsv(statement, excludeSelfTransfers);
+    const name = pdfFile?.name ? `${pdfFile.name.replace(/\.pdf$/i, "")}.csv` : `mutasi-${statement.source.bank}.csv`;
     loadPreview({ name, text: csvText });
   }
 
-  function updateRow(i: number, patch: Partial<PreviewRow>, learnable = false) {
-    setRows((prev) =>
-      prev.map((r, idx) => {
-        if (idx !== i) return r;
-        const next = { ...r, ...patch };
-        if (patch.type && patch.type !== r.type) next.categoryId = null;
-        if (
-          next.status === "error" &&
-          next.amount &&
-          next.date &&
-          next.description &&
-          next.type &&
-          next.categoryId &&
-          r.reasons.every((x) => x.startsWith("Jenis"))
-        ) {
-          next.status = "ready";
-          next.reasons = [];
-          next.include = true;
-        }
-        if (next.status === "review" && next.categoryId && patch.categoryId) next.status = "ready";
-        return next;
-      }),
-    );
+  function updateRow(i: number, patch: RowPatch, learnable = false) {
+    setRows((prev) => prev.map((r, idx) => (idx === i ? reviseRow(r, patch) : r)));
     if (learnable) setLearn((l) => ({ ...l, [i]: l[i] ?? false }));
+  }
+
+  function toggleRow(i: number, include: boolean) {
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, include } : r)));
   }
 
   function bulkSelect(mode: "ready_review" | "none") {
     setRows((prev) =>
       prev.map((r) => ({
         ...r,
-        include: mode === "none" ? false : r.status === "ready" || r.status === "review",
+        include: mode === "none" ? false : !r.doubtful && (r.status === "ready" || r.status === "review"),
       })),
     );
   }
 
   const included = rows.filter((r) => r.include && r.status !== "error");
-  const invalidIncluded = included.filter((r) => !r.type || !r.categoryId || !r.date || !r.amount);
+  const invalidIncluded = included.filter((r) => !r.type || !r.categoryId || !r.date || !r.amount || !r.description.trim());
   const totalIn = included.filter((r) => r.type === "income").reduce((s, r) => s + (r.amount ?? 0), 0);
   const totalOut = included.filter((r) => r.type === "expense").reduce((s, r) => s + (r.amount ?? 0), 0);
   const counts = rows.reduce((m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }), {} as Record<string, number>);
+  // Baris yang sedang dikoreksi tetap tampil walau statusnya berubah.
   const shown = rows
     .map((r, i) => ({ r, i }))
-    .filter(({ r }) => filter === "all" || r.status === filter)
+    .filter(({ r, i }) => filter === "all" || r.status === filter || i === editing)
     .slice(0, 300);
 
   const commit = () =>
@@ -410,23 +422,23 @@ export function ImportWizard({
             </Field>
           </Card>
 
-          {/* Pilihan Mode Sumber: PDF Mutasi BCA vs Bulk CSV */}
+          {/* Pilihan Mode Sumber: PDF Mutasi Bank vs Bulk CSV */}
           <div className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-surface p-1.5">
             <button
               type="button"
               onClick={() => {
-                setSourceMode("bca_pdf");
+                setSourceMode("bank_pdf");
                 setError(null);
               }}
               className={cx(
                 "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200 max-md:min-h-[44px]",
-                sourceMode === "bca_pdf"
+                sourceMode === "bank_pdf"
                   ? "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_12px_rgba(10,104,244,0.28)]"
                   : "text-muted hover:text-text",
               )}
             >
               <span>🏦</span>
-              <span>Mutasi BCA (PDF)</span>
+              <span>Mutasi Bank (PDF)</span>
             </button>
             <button
               type="button"
@@ -446,29 +458,27 @@ export function ImportWizard({
             </button>
           </div>
 
-          {sourceMode === "bca_pdf" ? (
+          {sourceMode === "bank_pdf" ? (
             <div className="space-y-4">
-              {/* Panduan 3 langkah khusus e-Statement BCA */}
+              {/* Panduan 3 langkah PDF mutasi bank */}
               <Card className="space-y-3 border-primary/25 bg-primary-soft/45">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-primary">
-                  <span>🏦</span>
-                  <span>Cara Impor Langsung dari PDF e-Statement BCA</span>
-                </div>
+                <div className="text-sm font-extrabold text-primary">Cara Impor PDF Mutasi</div>
                 <ol className="space-y-1.5 text-[13px] text-text">
                   <li>
-                    <b>1.</b> Buka <b>myBCA</b> atau <b>KlikBCA</b> → menu <b>e-Statement</b> → unduh mutasi bulanan (format <code>.pdf</code>).
+                    <b>1.</b> Unduh PDF mutasi bulanan: <b>e-Statement</b> dari <b>myBCA</b> / <b>KlikBCA</b>, atau <b>Rekening Koran</b> dari aplikasi <b>SeaBank</b>.
                   </li>
                   <li>
                     <b>2.</b> Upload file PDF di bawah ini — <b>dibaca 100% di browser HP/laptop kamu</b> (file asli tidak pernah dikirim ke server).
                   </li>
                   <li>
-                    <b>3.</b> Kasfolio otomatis membersihkan nama merchant QRIS/VA/Transfer, memverifikasi total dengan ringkasan BCA, lalu siap simpan bulk atau unduh CSV bersih.
+                    <b>3.</b> Banknya dikenali otomatis dan totalnya dicocokkan dengan ringkasan bank. Kamu periksa dulu, baru simpan.
                   </li>
                 </ol>
               </Card>
 
               <Card className="space-y-4">
-                <Field label="2. Pilih file PDF e-Statement BCA" hint="Mendukung Rekening Tahapan / Xpresi / Bisnis (maks. 15 MB)">
+                <SupportedBanks />
+                <Field label="2. Pilih file PDF mutasi" hint="BCA (Tahapan / Xpresi / Bisnis) atau SeaBank, maks. 15 MB">
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
@@ -478,14 +488,14 @@ export function ImportWizard({
                 </Field>
 
                 {parsingPdf && (
-                  <Alert tone="info">Membaca halaman PDF e-Statement BCA secara lokal di perangkatmu...</Alert>
+                  <Alert tone="info">Mengenali bank dan membaca transaksi di perangkatmu...</Alert>
                 )}
 
                 {needsPassword && pdfFile && (
                   <div className="space-y-2 rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4">
                     <div className="text-sm font-bold text-amber-900">PDF Terkunci Password</div>
                     <p className="text-xs text-amber-800">
-                      e-Statement BCA dari email biasanya dikunci dengan tanggal lahir (format <code>DDMMYYYY</code>, mis. <code>17081995</code>).
+                      Masukkan password dari bank. e-Statement BCA dari email biasanya memakai tanggal lahir (format <code>DDMMYYYY</code>, mis. <code>17081995</code>).
                     </p>
                     <div className="flex gap-2">
                       <input
@@ -498,7 +508,7 @@ export function ImportWizard({
                       <Button
                         type="button"
                         disabled={!pdfPassword || parsingPdf}
-                        onClick={() => parseSelectedBcaPdf(pdfFile, pdfPassword)}
+                        onClick={() => parseSelectedPdf(pdfFile, pdfPassword, chosenBank)}
                       >
                         Buka PDF
                       </Button>
@@ -506,47 +516,73 @@ export function ImportWizard({
                   </div>
                 )}
 
-                {bcaResult && (
+                {askBank && pdfFile && (
+                  <div className="space-y-3 rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4">
+                    <div>
+                      <div className="text-sm font-bold text-amber-900">Mutasi ini dari bank mana?</div>
+                      <p className="text-xs text-amber-800">Bank di file ini belum dikenali otomatis. Pilih banknya supaya bisa dibaca.</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(Object.keys(BANKS) as BankId[]).map((b) => (
+                        <button
+                          key={b}
+                          type="button"
+                          disabled={parsingPdf}
+                          onClick={() => {
+                            setChosenBank(b);
+                            parseSelectedPdf(pdfFile, pdfPassword, b);
+                          }}
+                          className="flex min-h-[48px] items-center justify-center rounded-xl border border-line bg-white px-3 transition hover:border-primary disabled:opacity-50"
+                        >
+                          <BankLogo bank={b} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {statement && (
                   <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+                    <BankBadge source={statement.source} />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wide text-muted">
-                          Hasil Baca PDF · {bcaResult.pageCount} halaman
-                          {bcaResult.maskedAccount ? ` · Rek ${bcaResult.maskedAccount}` : ""}
+                          Hasil Baca PDF · {statement.pageCount} halaman
+                          {statement.maskedAccount ? ` · Rek ${statement.maskedAccount}` : ""}
                         </div>
                         <div className="text-base font-extrabold text-text">
-                          Periode {bcaResult.periodLabel ?? `${bcaResult.month}/${bcaResult.year}`}
+                          Periode {statement.periodLabel ?? `${statement.month}/${statement.year}`}
                         </div>
                       </div>
-                      {bcaResult.checksum.available && (
+                      {statement.checksum.available && (
                         <span
                           className={cx(
                             "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
-                            bcaResult.checksum.matched ? "bg-[#ECFDF5] text-income" : "bg-[#FFFBEB] text-[#D97706]",
+                            statement.checksum.matched ? "bg-[#ECFDF5] text-income" : "bg-[#FFFBEB] text-[#D97706]",
                           )}
                         >
-                          {bcaResult.checksum.matched ? "✓ 100% Cocok Ringkasan BCA" : "⚠ Perlu cek ringkasan"}
+                          {statement.checksum.matched ? `✓ 100% Cocok Ringkasan ${BANKS[statement.source.bank].name}` : "⚠ Perlu cek ringkasan"}
                         </span>
                       )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-sm">
                       <div className="rounded-xl border border-line bg-card p-3">
-                        <div className="text-xs font-medium text-muted">Mutasi Masuk ({bcaResult.checksum.parsedCrCount}x)</div>
+                        <div className="text-xs font-medium text-muted">Mutasi Masuk ({statement.checksum.parsedCrCount}x)</div>
                         <div className="mt-0.5 text-base font-extrabold text-income">
-                          <Money value={bcaResult.checksum.parsedCrTotal} />
+                          <Money value={statement.checksum.parsedCrTotal} />
                         </div>
                       </div>
                       <div className="rounded-xl border border-line bg-card p-3">
-                        <div className="text-xs font-medium text-muted">Mutasi Keluar ({bcaResult.checksum.parsedDbCount}x)</div>
+                        <div className="text-xs font-medium text-muted">Mutasi Keluar ({statement.checksum.parsedDbCount}x)</div>
                         <div className="mt-0.5 text-base font-extrabold text-expense">
-                          <Money value={bcaResult.checksum.parsedDbTotal} />
+                          <Money value={statement.checksum.parsedDbTotal} />
                         </div>
                       </div>
                     </div>
 
-                    {bcaResult.warnings.length > 0 && (
-                      <Alert tone="warn">{bcaResult.warnings.join(" ")}</Alert>
+                    {statement.warnings.length > 0 && (
+                      <Alert tone="warn">{statement.warnings.join(" ")}</Alert>
                     )}
 
                     {selfTransferCount > 0 && (
@@ -571,15 +607,15 @@ export function ImportWizard({
                         type="button"
                         className="flex-1"
                         disabled={pending || !walletId}
-                        onClick={proceedFromBcaPdf}
+                        onClick={proceedFromPdf}
                       >
                         {pending
                           ? "Menyiapkan pratinjau..."
                           : `Lanjut Pratinjau & Simpan Bulk (${
-                              bcaResult.transactions.length - (excludeSelfTransfers ? selfTransferCount : 0)
+                              statement.transactions.length - (excludeSelfTransfers ? selfTransferCount : 0)
                             }) →`}
                       </Button>
-                      <Button type="button" variant="secondary" onClick={downloadBcaCleanCsv}>
+                      <Button type="button" variant="secondary" onClick={downloadCleanCsv}>
                         ↓ Download CSV Bersih
                       </Button>
                     </div>
@@ -676,6 +712,7 @@ export function ImportWizard({
               <div>
                 Impor ke <b>{wallet?.name}</b> · <b>{rows.length} baris</b> ditemukan
               </div>
+              {sourceMode === "bank_pdf" && statement && <BankBadge source={statement.source} />}
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -724,7 +761,7 @@ export function ImportWizard({
                       type="checkbox"
                       checked={r.include}
                       disabled={r.status === "error"}
-                      onChange={(e) => updateRow(i, { include: e.target.checked })}
+                      onChange={(e) => toggleRow(i, e.target.checked)}
                       className="mt-1"
                       aria-label="Impor baris ini"
                     />
@@ -746,11 +783,51 @@ export function ImportWizard({
                         <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-bold", STATUS[r.status].badge)}>
                           {STATUS[r.status].label}
                         </span>
+                        {r.balance !== null && (
+                          <span>
+                            Saldo <Money value={r.balance} />
+                          </span>
+                        )}
+                        {r.reference && <span className="break-all">Ref {r.reference}</span>}
+                        <button
+                          type="button"
+                          aria-expanded={editing === i}
+                          onClick={() => setEditing(editing === i ? null : i)}
+                          className="-my-2 ml-auto min-h-[36px] max-md:min-h-[44px] px-2 font-bold text-primary hover:underline"
+                        >
+                          {editing === i ? "Selesai" : "Koreksi"}
+                        </button>
                       </div>
                     </div>
                   </div>
                   {r.reasons.length > 0 && <div className="pl-8 text-xs text-muted">{r.reasons.join(" ")}</div>}
-                  {r.status !== "error" || r.reasons.every((x) => x.startsWith("Jenis")) ? (
+                  {editing === i && (
+                    <div className="grid grid-cols-1 gap-2 pl-8 sm:grid-cols-2">
+                      <div>
+                        <span className="mb-1 block text-xs font-semibold text-muted">Tanggal</span>
+                        <ModernDatePicker compact ariaLabel="Tanggal transaksi" value={r.date ?? ""} onChange={(v) => updateRow(i, { date: v || null })} />
+                      </div>
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-semibold text-muted">Nominal (Rp)</span>
+                        <input
+                          inputMode="numeric"
+                          value={r.amount ? formatNominalInput(r.amount) : ""}
+                          onChange={(e) => updateRow(i, { amount: Number(e.target.value.replace(/\D/g, "").slice(0, 12)) || null })}
+                          className={inputClass + " num !py-2"}
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
+                        <span className="mb-1 block text-xs font-semibold text-muted">Deskripsi</span>
+                        <input
+                          value={r.description}
+                          maxLength={200}
+                          onChange={(e) => updateRow(i, { description: e.target.value })}
+                          className={inputClass + " !py-2"}
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {r.status !== "error" || editing === i || r.reasons.every((x) => x.startsWith("Jenis")) ? (
                     <div className="grid grid-cols-1 gap-2 pl-8 sm:grid-cols-2">
                       <ModernSelect
                         compact
@@ -803,7 +880,7 @@ export function ImportWizard({
             <p className="text-xs text-muted">Menampilkan 300 baris pertama untuk filter ini. Semua baris tetap ikut diproses.</p>
           )}
           {invalidIncluded.length > 0 && (
-            <Alert tone="warn">{invalidIncluded.length} baris yang dicentang belum punya jenis atau kategori.</Alert>
+            <Alert tone="warn">{invalidIncluded.length} baris yang dicentang belum lengkap. Cek tanggal, deskripsi, nominal, jenis, dan kategorinya.</Alert>
           )}
           <div className="flex gap-2.5">
             <Button variant="secondary" onClick={() => setStep("pick")}>

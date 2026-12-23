@@ -4,12 +4,18 @@
  * Murni TypeScript agar 100% bisa diuji unit test & berjalan di sisi browser tanpa server.
  */
 
+import { isSeabankReceipt, parseSeabankReceipt } from "./seabank-receipt";
+
 export type ParsedReceipt = {
   valid: boolean;
   confidence: "high" | "medium" | "low";
   errorReason?: string;
   bankProvider: string;
   direction: "expense" | "income";
+  /** false = arah uang tidak bisa dipastikan, pengguna harus memilih sendiri. */
+  directionCertain?: boolean;
+  /** Hal yang perlu diperiksa pengguna sebelum menyimpan. */
+  reviewNotes?: string[];
   amount: number | null;
   date: string | null;
   time: string | null;
@@ -202,10 +208,13 @@ function normalizeOcrLines(rawText: string): string[] {
 }
 
 export function parseReceiptText(rawText: string): ParsedReceipt {
+  if (isSeabankReceipt(rawText)) return parseSeabankReceipt(rawText);
   const lines = normalizeOcrLines(rawText);
   const cleanedFull = lines.join("\n");
 
-  const bankProvider = detectBank(cleanedFull);
+  // Logo "BCA" di kop struk dibuang sebagai noise, jadi transfer BCA ke SeaBank bisa keliru dikira struk SeaBank.
+  const detected = detectBank(cleanedFull);
+  const bankProvider = detected === "SeaBank" && /^\s*(?:BCA\s*)+$/im.test(rawText) ? "BCA" : detected;
   const amount = extractAmount(cleanedFull);
   const { date, time } = extractDateTime(cleanedFull);
 
@@ -338,9 +347,9 @@ export function buildStructuredReceiptSummary(input: ReceiptGoalInput): {
 
   const noteLines: string[] = [];
   if (name) {
-    noteLines.push(`Penerima: ${name}${input.beneficiaryAccount?.trim() ? ` (${input.beneficiaryAccount.trim()})` : ""}`);
+    noteLines.push(`${input.direction === "income" ? "Pengirim" : "Penerima"}: ${name}${input.beneficiaryAccount?.trim() ? ` (${input.beneficiaryAccount.trim()})` : ""}`);
   } else if (input.beneficiaryAccount?.trim()) {
-    noteLines.push(`Rekening Tujuan: ${input.beneficiaryAccount.trim()}`);
+    noteLines.push(`Rekening ${input.direction === "income" ? "Pengirim" : "Tujuan"}: ${input.beneficiaryAccount.trim()}`);
   }
   if (txType) noteLines.push(`Jenis: ${txType}`);
   if (input.fundingSource?.trim() || input.goalPurpose?.trim()) {

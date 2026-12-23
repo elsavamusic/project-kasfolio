@@ -648,7 +648,7 @@ export function parseBcaPlainTextPages(pages: string[]): BcaParseResult {
   return finalizeResult(meta, summary, transactions, pages.length);
 }
 
-const OTHER_BANK_SIGNATURES: Array<{ name: string; re: RegExp }> = [
+export const OTHER_BANK_SIGNATURES: Array<{ name: string; re: RegExp }> = [
   { name: "Bank Mandiri / Livin'", re: /\b(?:BANK\s+MANDIRI|LIVIN['’]?\s*BY\s*MANDIRI|MANDIRI\s+ONLINE)\b/i },
   { name: "Bank BRI / BRImo", re: /\b(?:BANK\s+RAKYAT\s+INDONESIA|BANK\s+BRI|BRIMO)\b/i },
   { name: "Bank BNI", re: /\b(?:BANK\s+NEGARA\s+INDONESIA|BANK\s+BNI|BNI\s+MOBILE)\b/i },

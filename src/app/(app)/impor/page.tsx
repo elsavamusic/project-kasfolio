@@ -4,7 +4,7 @@ import { Alert, PageHeader } from "@/components/ui";
 import { requireUser } from "@/server/auth";
 import { txFormOptions } from "@/server/form-data";
 
-export const metadata = { title: "Impor Mutasi (BCA PDF & CSV)" };
+export const metadata = { title: "Impor Mutasi (BCA, SeaBank & CSV)" };
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ wallet?: string }> }) {
   const { user, db } = await requireUser();

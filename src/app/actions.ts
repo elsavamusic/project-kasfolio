@@ -14,8 +14,10 @@ import {
   createCategory, deleteCategory, deleteRule, mergeCategory, setCategoryArchived, updateCategory,
 } from "@/server/categories";
 import { AppError } from "@/server/errors";
-import { commitImport, previewImport, revertImport, type CommitRow, type PreviewResult } from "@/server/imports";
+import { commitImport, findReceiptDuplicate, previewImport, revertImport, type CommitRow, type PreviewResult } from "@/server/imports";
 import type { ColumnMapping } from "@/lib/import-parse";
+import { notesWithReference, type BankId } from "@/lib/bank-source";
+import { parseRupiah } from "@/lib/money";
 import {
   createAdjustment, createRefund, createTransaction, createTransfer, deleteTransaction, restoreTransaction, updateTransaction,
   updateTransfer,
@@ -25,7 +27,7 @@ import { createBusinessWorkspace, renameWorkspace } from "@/server/workspaces";
 import { createWallet, deleteWallet, setWalletArchived, updateWallet } from "@/server/wallets";
 import { WALLET_TYPES } from "@/db/schema";
 
-export type ActionResult = { ok?: boolean; error?: string; field?: string; message?: string };
+export type ActionResult = { ok?: boolean; error?: string; field?: string; message?: string; duplicate?: "reference" | "similar" };
 
 async function run(fn: () => Promise<void | ActionResult>): Promise<ActionResult> {
   try {
@@ -57,6 +59,7 @@ export async function saveTransactionAction(_prev: ActionResult, fd: FormData): 
   const id = str(fd, "id");
   const transferId = str(fd, "transferId");
   const version = Number(str(fd, "version") ?? 0);
+  const reference = str(fd, "referenceNo")?.trim();
   const result = await run(async () => {
     if (mode === "transfer") {
       const input = {
@@ -85,8 +88,22 @@ export async function saveTransactionAction(_prev: ActionResult, fd: FormData): 
       date: str(fd, "date") ?? "",
       time: str(fd, "time"),
       description: str(fd, "description"),
-      notes: str(fd, "notes"),
+      notes: notesWithReference(str(fd, "notes")?.trim() || null, reference || null) ?? undefined,
     };
+    if (!id && fd.has("receipt")) {
+      const amount = parseRupiah(base.amount);
+      const dup = amount.ok
+        ? await findReceiptDuplicate(db, user.id, {
+            walletId, date: base.date, amount: amount.value, type: mode, reference, idempotencyKey: str(fd, "idempotencyKey"),
+          })
+        : null;
+      if (dup?.kind === "reference") {
+        return { duplicate: dup.kind, error: `Bukti ini sudah tercatat sebagai "${dup.description}" di wallet ini, jadi tidak disimpan lagi.` };
+      }
+      if (dup && !fd.has("allowSimilar")) {
+        return { duplicate: dup.kind, error: `Mungkin sudah tercatat: ada "${dup.description}" dengan tanggal dan nominal yang sama di wallet ini.` };
+      }
+    }
     if (id) await updateTransaction(db, user.id, id, { ...base, expectedVersion: version });
     else await createTransaction(db, user.id, { ...base, type: mode, idempotencyKey: str(fd, "idempotencyKey") });
   });
@@ -242,10 +259,11 @@ export async function previewImportAction(
   walletId: string,
   text: string,
   mapping?: ColumnMapping,
+  bank?: BankId,
 ): Promise<{ data?: PreviewResult; error?: string }> {
   const { user, db } = await requireUser();
   try {
-    return { data: await previewImport(db, user.id, { walletId, text, mapping }) };
+    return { data: await previewImport(db, user.id, { walletId, text, mapping, bank }) };
   } catch (err) {
     if (err instanceof AppError) return { error: err.message };
     console.error(err);

@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { saveTransactionAction } from "@/app/actions";
+import type { BankId } from "@/lib/bank-source";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { readReceiptImageInBrowser } from "@/lib/receipt-ocr-browser";
 import { buildStructuredReceiptSummary, parseReceiptText, type ParsedReceipt } from "@/lib/receipt-parser";
 import { ArrowLeftIcon, ArrowRightIcon, CameraIcon, CheckIcon, CopyIcon, FileTextIcon, SparklesIcon, UploadIcon } from "./icons";
+import { BankLogo, SupportedBanks } from "./bank-badge";
 import { MiniTutorial } from "./mini-tutorial";
 import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
@@ -41,6 +43,8 @@ Beneficiary Account 291-307-2804
 Transaction Type Transfer to BCA Account
 Source of Fund 531-0** - **89
 Reference No. 9527120261207131218078TRF1852308468`;
+
+const RECEIPT_LOGO: Record<string, BankId> = { BCA: "bca", SeaBank: "seabank" };
 
 const STEPS: StepItem[] = [
   {
@@ -96,6 +100,8 @@ export function ReceiptScanner({
   const [scanMeta, setScanMeta] = useState<ParsedReceipt | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  /** Arah uang belum pasti dari struk: pengguna wajib memilih sebelum bisa menyimpan. */
+  const [needsDirection, setNeedsDirection] = useState(false);
 
   // Detail transaksi (Step 2)
   const [direction, setDirection] = useState<"expense" | "income">("expense");
@@ -177,6 +183,7 @@ export function ReceiptScanner({
     setManualDesc(null);
     setManualNotes(null);
     setDirection(parsed.direction);
+    setNeedsDirection(parsed.directionCertain === false);
     if (parsed.amount) setAmount(formatNominalInput(parsed.amount));
     if (parsed.date) setDate(parsed.date);
     if (parsed.time) setTime(parsed.time);
@@ -281,6 +288,20 @@ export function ReceiptScanner({
     );
   }
 
+  // Tampil di langkah 2 dan 3, karena keduanya punya tombol simpan.
+  const generalProblem = generalError("amount", "walletId", "categoryId", "date", "description", "notes");
+  const saveProblem = generalProblem ? (
+    <div className="space-y-2">
+      <Alert>{generalProblem}</Alert>
+      {state.duplicate === "similar" && (
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-3 text-sm font-semibold">
+          <input type="checkbox" name="allowSimilar" value="1" />
+          <span>Ini transaksi yang berbeda, tetap simpan</span>
+        </label>
+      )}
+    </div>
+  ) : null;
+
   const label = (w: WalletOption) => (showWorkspace ? `${w.name} (${w.workspaceName})` : w.name);
 
   return (
@@ -299,7 +320,8 @@ export function ReceiptScanner({
               {direction === "income" ? "+" : "−"}Rp{numericAmount.toLocaleString("id-ID")}
             </span>
             {scanMeta && (
-              <span className="ml-2 rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-primary border border-primary/20">
+              <span className="ml-2 inline-flex items-center whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-primary border border-primary/20">
+                {RECEIPT_LOGO[scanMeta.bankProvider] ? <BankLogo bank={RECEIPT_LOGO[scanMeta.bankProvider]} className="mr-1.5 h-3.5 w-auto" /> : null}
                 Hasil OCR · {scanMeta.bankProvider}
               </span>
             )}
@@ -354,7 +376,8 @@ export function ReceiptScanner({
                 </div>
                 <div>
                   <div className="text-sm font-extrabold text-[#0F172A]">Pilih Screenshot atau Foto Struk</div>
-                  <p className="mt-0.5 text-xs text-muted">Mendukung myBCA, m-BCA, Mandiri, BRI, GoPay, DANA, QRIS (PNG/JPG, maks. 10 MB)</p>
+                  <SupportedBanks className="mt-2" />
+                  <p className="mt-2 text-xs text-muted">Bisa juga Mandiri, BRI, GoPay, DANA, QRIS (PNG/JPG, maks. 10 MB)</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <label className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5">
@@ -466,6 +489,8 @@ export function ReceiptScanner({
       <form {...formProps} className="space-y-4">
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
         <input type="hidden" name="mode" value={direction} />
+        <input type="hidden" name="receipt" value="1" />
+        <input type="hidden" name="referenceNo" value={referenceNo} />
 
         {/* LANGKAH 2: Detail & Nominal (semua field wajib ada di sini!) */}
         <div className={step === 2 ? "animate-page-in" : "hidden"}>
@@ -480,20 +505,26 @@ export function ReceiptScanner({
               <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => setDirection("expense")}
+                  onClick={() => {
+                    setDirection("expense");
+                    setNeedsDirection(false);
+                  }}
                   className={cx(
                     "min-h-[44px] rounded-lg px-3 py-1.5 transition",
-                    direction === "expense" ? "bg-expense text-white shadow-xs" : "text-muted hover:text-text",
+                    direction === "expense" && !needsDirection ? "bg-expense text-white shadow-xs" : "text-muted hover:text-text",
                   )}
                 >
                   Pengeluaran
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDirection("income")}
+                  onClick={() => {
+                    setDirection("income");
+                    setNeedsDirection(false);
+                  }}
                   className={cx(
                     "min-h-[44px] rounded-lg px-3 py-1.5 transition",
-                    direction === "income" ? "bg-income text-white shadow-xs" : "text-muted hover:text-text",
+                    direction === "income" && !needsDirection ? "bg-income text-white shadow-xs" : "text-muted hover:text-text",
                   )}
                 >
                   Pemasukan
@@ -501,7 +532,8 @@ export function ReceiptScanner({
               </div>
             </div>
 
-            {generalError("amount", "walletId", "categoryId", "date", "description", "notes") && <Alert>{state.error}</Alert>}
+            {saveProblem}
+            {!!scanMeta?.reviewNotes?.length && <Alert tone="warn">{scanMeta.reviewNotes.join(" ")}</Alert>}
 
             <Field label="Nominal" error={err("amount")}>
               <div className="flex items-center rounded-2xl border border-line bg-surface px-4 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
@@ -565,7 +597,7 @@ export function ReceiptScanner({
                   className={inputClass + " font-semibold"}
                 />
               </Field>
-              <Field label="Rekening Tujuan" optional>
+              <Field label={direction === "income" ? "Rekening Pengirim" : "Rekening Tujuan"} optional>
                 <input
                   value={beneficiaryAccount}
                   onChange={(e) => setBeneficiaryAccount(e.target.value)}
@@ -602,7 +634,7 @@ export function ReceiptScanner({
                   type="submit"
                   variant="primary"
                   loading={pending}
-                  disabled={numericAmount <= 0}
+                  disabled={numericAmount <= 0 || needsDirection}
                   leftIcon={<CheckIcon size={16} />}
                 >
                   Simpan Langsung
@@ -750,6 +782,8 @@ export function ReceiptScanner({
               />
             </Field>
 
+            {saveProblem}
+
             <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row">
               <Button type="button" variant="secondary" leftIcon={<ArrowLeftIcon size={15} />} onClick={() => setStep(2)}>
                 Ubah Detail
@@ -757,7 +791,7 @@ export function ReceiptScanner({
               <Button
                 type="submit"
                 loading={pending}
-                disabled={numericAmount <= 0}
+                disabled={numericAmount <= 0 || needsDirection}
                 leftIcon={<CheckIcon size={16} />}
                 className="flex-1"
               >
