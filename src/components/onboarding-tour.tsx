@@ -154,7 +154,7 @@ export function OnboardingTour({ userName }: { userName?: string }) {
             <button
               type="button"
               onClick={() => finish("skipped")}
-              className="rounded-full px-3 py-1 text-xs font-bold text-muted transition hover:bg-surface hover:text-expense"
+              className="rounded-full px-3 py-1 text-xs font-bold text-muted transition hover:bg-surface hover:text-expense max-md:min-h-[44px]"
             >
               Lewati tutorial ✕
             </button>
@@ -233,7 +233,7 @@ export function OnboardingTour({ userName }: { userName?: string }) {
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="fixed right-4 top-[68px] z-40 flex items-center gap-2 rounded-full border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(10,104,244,0.34)] transition hover:-translate-y-0.5 active:translate-y-[1px] md:bottom-6 md:top-auto"
+        className="fixed right-4 top-[68px] z-40 flex items-center gap-2 rounded-full border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(10,104,244,0.34)] transition hover:-translate-y-0.5 active:translate-y-[1px] md:bottom-6 md:top-auto max-md:min-h-[44px]"
       >
         <span>✨ Panduan</span>
         <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
@@ -264,14 +264,14 @@ export function OnboardingTour({ userName }: { userName?: string }) {
           <button
             type="button"
             onClick={() => setMinimized(true)}
-            className="rounded-lg px-2 py-1 text-[11px] font-bold text-muted hover:bg-surface hover:text-text"
+            className="rounded-lg px-2 py-1 text-[11px] font-bold text-muted hover:bg-surface hover:text-text max-md:min-h-[44px]"
           >
             Perkecil
           </button>
           <button
             type="button"
             onClick={() => finish("skipped")}
-            className="rounded-lg px-2 py-1 text-[11px] font-bold text-muted hover:bg-[#FEF2F2] hover:text-expense"
+            className="rounded-lg px-2 py-1 text-[11px] font-bold text-muted hover:bg-[#FEF2F2] hover:text-expense max-md:min-h-[44px]"
           >
             Lewati
           </button>
@@ -298,7 +298,7 @@ export function OnboardingTour({ userName }: { userName?: string }) {
           <Link
             href={nextMission.href}
             onClick={() => setMinimized(true)}
-            className="inline-flex flex-1 items-center justify-center rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 active:translate-y-[1px]"
+            className="inline-flex flex-1 items-center justify-center rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 active:translate-y-[1px] max-md:min-h-[44px]"
           >
             {nextMission.cta}
           </Link>
@@ -312,7 +312,7 @@ export function OnboardingTour({ userName }: { userName?: string }) {
               } catch {}
               if (next.length >= MISSIONS.length) setMode("celebrate");
             }}
-            className="rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-muted transition hover:border-income/40 hover:text-income"
+            className="rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-muted transition hover:border-income/40 hover:text-income max-md:min-h-[44px]"
           >
             Sudah ✓
           </button>
@@ -330,7 +330,7 @@ export function OnboardingTour({ userName }: { userName?: string }) {
               onClick={() => setMinimized(true)}
               title={m.title}
               className={cx(
-                "flex h-7 flex-1 items-center justify-center rounded-lg text-[11px] font-bold transition",
+                "flex h-7 flex-1 items-center justify-center rounded-lg text-[11px] font-bold transition max-md:min-h-[44px]",
                 isDone ? "bg-[#ECFDF5] text-income" : m.id === nextMission.id ? "bg-primary-soft text-primary" : "bg-surface text-muted",
               )}
             >

@@ -12,7 +12,7 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, ne, or, sql,
 import { alias } from "drizzle-orm/pg-core";
 import type { DB } from "@/db/client";
 import { categories, debtPayments, debts, transactions, transfers, wallets, workspaces, TRANSFER_KINDS, type TransferKind } from "@/db/schema";
-import { localDateRange, localDateTimeToUtc } from "@/lib/dates";
+import { localDateRange, localDateTimeToUtc, toLocalDateString } from "@/lib/dates";
 import { formatRupiah, parseRupiah } from "@/lib/money";
 import { getCategoryFor, getTransactionFor, getWalletFor, isUuid, listMemberships, workspaceIdsFor } from "./access";
 import { audit } from "./audit";
@@ -37,7 +37,9 @@ export function parseAmount(raw: unknown, field = "amount"): number {
 /** Tanggal masa depan > 1 tahun ditolak; ≤ 1 tahun diberi status pending (G.1). */
 export function parseOccurred(dateStr: unknown, timeStr: unknown, tz: string, now = new Date()) {
   if (typeof dateStr !== "string" || dateStr.trim() === "") throw invalid("Tanggal wajib diisi.", "date");
-  const at = localDateTimeToUtc(dateStr, typeof timeStr === "string" ? timeStr : undefined, tz);
+  const time = typeof timeStr === "string" ? timeStr.trim() : "";
+  // Tanpa jam, "hari ini" berarti sekarang. Bawaan pukul 12:00 membuat catatan pagi hari jadi terjadwal.
+  const at = !time && dateStr === toLocalDateString(now, tz) ? now : localDateTimeToUtc(dateStr, time, tz);
   if (!at) throw invalid("Tanggal atau jam tidak valid.", "date");
   if (at.getTime() - now.getTime() > ONE_YEAR_MS) {
     throw invalid("Tanggal lebih dari 1 tahun ke depan tidak diizinkan.", "date");

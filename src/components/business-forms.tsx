@@ -1,15 +1,16 @@
 "use client";
-import { useActionState } from "react";
-import { createBusinessAction, renameWorkspaceAction, type ActionResult } from "@/app/actions";
+import { createBusinessAction, renameWorkspaceAction } from "@/app/actions";
 import { Alert, Button, Field, inputClass } from "./ui";
+import { useSafeForm } from "./use-safe-form";
 
 export function NewBusinessForm() {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(createBusinessAction, {});
+  const { state, pending, formProps, err } = useSafeForm(createBusinessAction);
   return (
-    <form action={action} className="space-y-3 rounded-2xl border border-line bg-card p-4">
+    <form {...formProps} className="space-y-3 rounded-2xl border border-line bg-card p-4">
       <div className="font-semibold">Tambah usaha</div>
       <p className="text-xs text-muted">Setiap usaha punya buku sendiri: wallet, kategori, dan laporan laba rugi terpisah dari uang pribadi.</p>
-      <Field label="Nama usaha" error={state.error}>
+      {state.error && !state.field && <Alert>{state.error}</Alert>}
+      <Field label="Nama usaha" error={err("name")}>
         <input name="name" required maxLength={50} className={inputClass} placeholder="Contoh: Warung Kopi" />
       </Field>
       <Button type="submit" disabled={pending}>{pending ? "Membuat..." : "Buat usaha"}</Button>
@@ -18,10 +19,10 @@ export function NewBusinessForm() {
 }
 
 export function RenameWorkspaceForm({ workspaceId, name }: { workspaceId: string; name: string }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(renameWorkspaceAction, {});
+  const { state, pending, formProps, err } = useSafeForm(renameWorkspaceAction);
   return (
-    <form action={action} className="space-y-2">
-      {state.error && <Alert>{state.error}</Alert>}
+    <form {...formProps} className="space-y-2">
+      {(err("name") || (state.error && !state.field)) && <Alert>{err("name") ?? state.error}</Alert>}
       {state.message && <Alert tone="success">{state.message}</Alert>}
       <input type="hidden" name="workspaceId" value={workspaceId} />
       <div className="flex gap-2">

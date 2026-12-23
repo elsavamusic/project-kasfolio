@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="mx-auto min-h-dvh max-w-6xl bg-bg md:grid md:grid-cols-[248px_1fr] md:gap-8 md:px-6">
       {/* Mobile Sticky Top Header Bar dengan identitas akun login */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur-md md:hidden">
-        <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
+        <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text max-md:min-h-[44px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" className="size-7 rounded-lg shadow-xs" />
           <span>Kasfolio</span>
@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-2">
           <Link
             href="/pengaturan"
-            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1.5 pr-3 transition hover:border-primary/40 hover:bg-primary-soft active:scale-95"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1.5 pr-3 transition hover:border-primary/40 hover:bg-primary-soft active:scale-95 max-md:min-h-[44px]"
           >
             <span className="relative flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-[#1778FF] to-primary text-[11px] font-extrabold text-white">
               {initials}
@@ -64,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:block md:border-r md:border-line md:py-7 md:pr-6">
-        <Link href="/" className="mb-5 flex items-center gap-2.5 px-2 text-xl font-extrabold tracking-tight text-text">
+        <Link href="/" className="mb-5 flex items-center gap-2.5 px-2 text-xl font-extrabold tracking-tight text-text max-md:min-h-[44px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="" className="size-8 rounded-lg shadow-xs" />
           <span>Kasfolio</span>
@@ -76,7 +76,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Kartu Identitas User Login */}
         <Link
           href="/pengaturan"
-          className="mb-6 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/50"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/50 max-md:min-h-[44px]"
         >
           <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1778FF] to-primary text-xs font-extrabold text-white shadow-xs">
             {initials}

@@ -98,7 +98,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           <Link
             href={monthHref(sel?.workspaceId, latestOtherMonth.key)}
-            className="shrink-0 rounded-xl border-b-[2px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5"
+            className="shrink-0 rounded-xl border-b-[2px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
           >
             Lihat {latestOtherMonth.label} →
           </Link>
@@ -109,7 +109,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link
           href="/transaksi/baru?jenis=expense"
-          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:translate-y-[1px]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-expense/40 hover:bg-[#FEF2F2]/60 active:translate-y-[1px] max-md:min-h-[44px]"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF2F2] text-expense">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -120,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Link>
         <Link
           href="/transaksi/baru?jenis=income"
-          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-income/40 hover:bg-[#ECFDF5]/60 active:translate-y-[1px]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-income/40 hover:bg-[#ECFDF5]/60 active:translate-y-[1px] max-md:min-h-[44px]"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-income">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -131,7 +131,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Link>
         <Link
           href="/transaksi/baru?jenis=transfer"
-          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary-soft/60 active:translate-y-[1px]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary-soft/60 active:translate-y-[1px] max-md:min-h-[44px]"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -142,7 +142,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Link>
         <a
           href={`/api/export/transaksi?bulan=${activeKey}${sel ? `&ws=${sel.workspaceId}` : ""}`}
-          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface active:translate-y-[1px]"
+          className="flex items-center gap-2.5 rounded-2xl border border-line border-b-[2px] border-b-[#CBD5E1] bg-card px-3.5 py-3 text-sm font-bold text-text shadow-[0_2px_6px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface active:translate-y-[1px] max-md:min-h-[44px]"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -165,14 +165,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Link
                 href="/wallet/baru"
-                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
               >
                 + Tambah Wallet
               </Link>
               {d.archivedWalletsCount > 0 && (
                 <Link
                   href="/wallet#arsip"
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary max-md:min-h-[44px]"
                 >
                   Lihat Wallet Diarsipkan ({d.archivedWalletsCount})
                 </Link>
@@ -217,7 +217,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {d.archivedWalletsCount > 0 && (
                 <Link
                   href="/wallet#arsip"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary max-md:min-h-[44px]"
                   data-amount
                 >
                   <span>{d.archivedWalletsCount} diarsipkan · Saldo historis</span>
@@ -240,13 +240,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="flex flex-wrap gap-2">
             <Link
               href="/transaksi/baru"
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(10,104,244,0.36)] active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#1778FF] to-primary px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(10,104,244,0.36)] active:scale-95 max-md:min-h-[44px]"
             >
               + Catat Transaksi
             </Link>
             <Link
               href="/wallet/baru"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-bold text-text transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/60 hover:text-primary active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-bold text-text transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary-soft/60 hover:text-primary active:scale-95 max-md:min-h-[44px]"
             >
               + Wallet
             </Link>
@@ -254,7 +254,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
-          <Link href={`/transaksi?jenis=income${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-income/40">
+          <Link href={`/transaksi?jenis=income${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-income/40 max-md:min-h-[44px]">
             <div className="text-[13px] font-medium text-muted">Pemasukan · {monthName(d.month)}</div>
             <div className="mt-1 text-xl font-bold" data-amount>
               <AnimatedCurrency value={d.income} type="income" />
@@ -262,7 +262,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <div className="mt-1 text-xs font-medium text-muted">{incDelta ?? "Lihat rincian →"}</div>
           </Link>
 
-          <Link href={`/transaksi?jenis=expense${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-expense/40">
+          <Link href={`/transaksi?jenis=expense${sel ? `&ws=${sel.workspaceId}` : ""}`} className="rounded-xl bg-surface p-3.5 transition hover:ring-1 hover:ring-expense/40 max-md:min-h-[44px]">
             <div className="text-[13px] font-medium text-muted">Pengeluaran · {monthName(d.month)}</div>
             <div className="mt-1 text-xl font-bold" data-amount>
               <AnimatedCurrency value={d.expense} type="expense" />
@@ -302,7 +302,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {sel?.type === "business" && (
             <Link
               href={`/usaha/${sel.workspaceId}`}
-              className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition hover:bg-primary/10"
+              className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm font-semibold text-primary transition hover:bg-primary/10 max-md:min-h-[44px]"
             >
               <span>Ringkasan Laba Rugi {sel.name}</span>
               <span>Buka →</span>
@@ -311,7 +311,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {(d.debts.receivable > 0 || d.debts.payable > 0) && (
             <Link
               href={`/hutang${qs}`}
-              className="flex items-center justify-between rounded-2xl border border-line bg-card px-4 py-3 text-sm transition hover:border-primary/40"
+              className="flex items-center justify-between rounded-2xl border border-line bg-card px-4 py-3 text-sm transition hover:border-primary/40 max-md:min-h-[44px]"
             >
               <div>
                 <div className="font-semibold">Hutang &amp; Piutang Berjalan</div>
@@ -347,7 +347,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Distribusi Wallet</h2>
-            <Link href="/wallet" className="text-sm font-medium text-primary hover:underline">
+            <Link href="/wallet" className="text-sm font-medium text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
               Kelola →
             </Link>
           </div>
@@ -357,7 +357,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <>
                   Saat ini belum ada wallet aktif. Kamu memiliki <b className="text-text">{d.archivedWalletsCount} wallet diarsipkan</b> (saldo historis{" "}
                   <FinancialAmount value={d.archivedBalance} type="balance" className="font-bold" />).{" "}
-                  <Link href="/wallet#arsip" className="font-bold text-primary hover:underline">
+                  <Link href="/wallet#arsip" className="font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
                     Aktifkan kembali atau tambah wallet baru →
                   </Link>
                 </>
@@ -371,7 +371,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 const pct = w.balance > 0 ? Math.min(100, Math.round((w.balance / positiveWalletSum) * 100)) : 0;
                 return (
                   <li key={w.id}>
-                    <Link href={`/wallet/${w.id}`} className="block rounded-xl p-2 transition hover:bg-line/40">
+                    <Link href={`/wallet/${w.id}`} className="block rounded-xl p-2 transition hover:bg-line/40 max-md:min-h-[44px]">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span className="size-2.5 shrink-0 rounded-full" style={{ background: w.color }} />

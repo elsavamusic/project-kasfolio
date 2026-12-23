@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState } from "react";
-import { saveTransactionAction, type ActionResult } from "@/app/actions";
+import { useMemo, useState } from "react";
+import { saveTransactionAction } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { getFinancialColor } from "@/lib/financial-colors";
 import {
@@ -18,7 +18,7 @@ import { MiniTutorial } from "./mini-tutorial";
 import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Alert, Field, cx, inputClass } from "./ui";
-import { notifyPopup } from "./validation-popup";
+import { useSafeForm } from "./use-safe-form";
 
 export type WalletOption = {
   id: string;
@@ -90,24 +90,24 @@ export function TxForm({
   lockMode?: boolean;
   showWorkspace?: boolean;
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
-  useEffect(() => {
-    if (state.error) {
-      notifyPopup({ tone: "error", title: "Transaksi Belum Bisa Disimpan", message: state.error });
-    }
-  }, [state]);
+  const { state, pending, formProps, err, clear } = useSafeForm(saveTransactionAction, {
+    popupTitle: "Transaksi Belum Bisa Disimpan",
+  });
 
   const isEdit = Boolean(initial.id || initial.transferId);
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [amountVal, setAmountVal] = useState<string>(initial.amount ? formatNominalInput(initial.amount) : "");
   const [feeVal, setFeeVal] = useState<string>(initial.fee ? formatNominalInput(initial.fee) : "");
   const [dateVal, setDateVal] = useState<string>(initial.date);
-  const [walletId, setWalletId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
+  // Wallet dari URL bisa saja sudah diarsipkan: pakai wallet aktif pertama.
+  const startWalletId = wallets.find((w) => w.id === initial.walletId)?.id ?? wallets[0]?.id ?? "";
+  const [notesVal, setNotesVal] = useState(initial.notes ?? "");
+  const [walletId, setWalletId] = useState(startWalletId);
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
-  const [fromId, setFromId] = useState(initial.walletId ?? wallets[0]?.id ?? "");
+  const [fromId, setFromId] = useState(startWalletId);
   const [toId, setToId] = useState(
     initial.toWalletId ??
-      wallets.find((w) => w.id !== (initial.walletId ?? wallets[0]?.id))?.id ??
+      wallets.find((w) => w.id !== startWalletId)?.id ??
       wallets[1]?.id ??
       "",
   );
@@ -130,7 +130,6 @@ export function TxForm({
     [categories, mode, wallet?.workspaceId],
   );
   const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : "";
-  const err = (f: string) => (state.field === f ? state.error : undefined);
   const label = (w: WalletOption) => (showWorkspace ? `${w.name} (${w.workspaceName})` : w.name);
 
   const numericAmount = parseDigits(amountVal);
@@ -139,6 +138,7 @@ export function TxForm({
 
   const addQuickAmount = (delta: number) => {
     setAmountVal(formatNominalInput(numericAmount + delta));
+    clear("amount");
   };
 
   const modeMeta =
@@ -191,7 +191,7 @@ export function TxForm({
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <input type="hidden" name="mode" value={mode} />
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       {initial.transferId && <input type="hidden" name="transferId" value={initial.transferId} />}
@@ -206,9 +206,12 @@ export function TxForm({
               key={m}
               type="button"
               disabled={lockMode && m !== mode}
-              onClick={() => setMode(m)}
+              onClick={() => {
+                setMode(m);
+                clear();
+              }}
               className={cx(
-                "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:opacity-40",
+                "flex items-center justify-center gap-1.5 min-h-[46px] rounded-xl py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:opacity-40",
                 mode === m
                   ? m === "expense"
                     ? "bg-expense text-white shadow-xs"
@@ -329,7 +332,7 @@ export function TxForm({
             <Field
               label="Nominal"
               error={err("amount")}
-              hint="Pemisah titik ribuan otomatis (mis. 20.000) atau ketuk tombol cepat di bawah"
+              hint="Titik ribuan otomatis (mis. 20.000). Tombol cepat di atas menambah nominal."
             >
               <div
                 className={cx(
@@ -353,13 +356,13 @@ export function TxForm({
                     type="button"
                     onClick={() => setAmountVal("")}
                     aria-label="Hapus nominal"
-                    className="rounded-full bg-line/70 px-2 py-0.5 text-xs font-bold text-muted hover:text-text"
+                    className="-mr-2 flex size-[44px] shrink-0 items-center justify-center rounded-full text-sm font-bold text-muted hover:bg-line/70 hover:text-text"
                   >
                     ✕
                   </button>
                 )}
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 grid grid-cols-5 gap-1.5">
                 {[
                   [10_000, "+10rb"],
                   [25_000, "+25rb"],
@@ -371,7 +374,7 @@ export function TxForm({
                     key={txt}
                     type="button"
                     onClick={() => addQuickAmount(val as number)}
-                    className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-muted transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-95"
+                    className="min-h-[46px] rounded-xl border border-line bg-card px-0.5 text-[13px] font-bold text-text transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-95"
                   >
                     {txt}
                   </button>
@@ -424,7 +427,7 @@ export function TxForm({
                       setFromId(toId);
                       setToId(fromId);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary-soft active:scale-95"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface min-h-[44px] px-4 py-1.5 text-xs font-bold text-primary transition hover:bg-primary-soft active:scale-95"
                   >
                     <ArrowLeftRightIcon size={13} />
                     <span>Tukar asal &amp; tujuan</span>
@@ -484,7 +487,7 @@ export function TxForm({
                       inputMode="numeric"
                       value={feeVal}
                       onChange={(e) => setFeeVal(formatNominalInput(e.target.value))}
-                      className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+                      className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none num"
                       placeholder="0"
                     />
                   </div>
@@ -588,6 +591,14 @@ export function TxForm({
                       })),
                     ]}
                   />
+                  {cats.length === 0 && (
+                    <span className="mt-1.5 block text-xs leading-relaxed text-muted">
+                      Belum ada kategori {mode === "income" ? "pemasukan" : "pengeluaran"} di buku ini.{" "}
+                      <Link href="/kategori" className="font-bold text-primary underline">
+                        Tambah kategori dulu
+                      </Link>
+                    </span>
+                  )}
                 </Field>
               </>
             )}
@@ -629,7 +640,8 @@ export function TxForm({
                   name="notes"
                   maxLength={1000}
                   rows={2}
-                  defaultValue={initial.notes}
+                  value={notesVal}
+                  onChange={(e) => setNotesVal(e.target.value)}
                   className={inputClass}
                   placeholder="Tambahkan detail tambahan jika diperlukan"
                 />
@@ -642,7 +654,7 @@ export function TxForm({
             disabled={pending}
             aria-busy={pending || undefined}
             className={cx(
-              "inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-bold transition-all duration-150 disabled:pointer-events-none",
+              "inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-bold transition-all duration-150 disabled:pointer-events-none",
               pending ? "btn-loading-3d opacity-95" : "disabled:opacity-50",
               modeMeta.submit,
             )}

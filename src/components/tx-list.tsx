@@ -31,7 +31,7 @@ export function TxList({ items, tz, groupByDate = true }: { items: TxListItem[];
                   (!r.categoryName || r.categoryName.toLowerCase().includes("belum dikategorikan"));
                 return (
                   <li key={r.id}>
-                    <Link href={`/transaksi/${r.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-surface">
+                    <Link href={`/transaksi/${r.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-surface max-md:min-h-[44px]">
                       {r.transferId ? (
                         <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-extrabold text-transfer">⇄</span>
                       ) : r.type === "refund" ? (

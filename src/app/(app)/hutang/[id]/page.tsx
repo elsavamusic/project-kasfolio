@@ -69,7 +69,7 @@ export default async function DebtDetailPage({ params, searchParams }: { params:
         <Card className="space-y-1 text-sm">
           <div className="font-semibold">Riwayat pembayaran</div>
           {payments.map((p) => (
-            <Link key={p.transactionId} href={`/transaksi/${p.transactionId}`} className="flex justify-between py-1 hover:underline">
+            <Link key={p.transactionId} href={`/transaksi/${p.transactionId}`} className="flex justify-between py-1 hover:underline max-md:min-h-[44px]">
               <span>{formatDateId(p.occurredAt, tz)} · {p.walletName}</span>
               <FinancialAmount value={p.amount} type={isReceivable ? "income" : "expense"} className="font-semibold" />
             </Link>
@@ -79,7 +79,7 @@ export default async function DebtDetailPage({ params, searchParams }: { params:
       )}
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer text-sm font-semibold">Ubah catatan</summary>
+        <summary className="cursor-pointer text-sm font-semibold max-md:min-h-[44px]">Ubah catatan</summary>
         <div className="mt-3">
           <DebtForm
             workspaces={[]}

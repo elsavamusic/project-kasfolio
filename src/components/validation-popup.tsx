@@ -17,7 +17,13 @@ export function notifyPopup(payload: PopupPayload) {
   window.dispatchEvent(new CustomEvent<PopupPayload>("kasfolio:popup", { detail: payload }));
 }
 
-function fieldLabelFor(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+type FormField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+export function isFormField(el: EventTarget | null): el is FormField {
+  return el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement;
+}
+
+function fieldLabelFor(el: FormField): string {
   const aria = el.getAttribute("aria-label");
   if (aria) return aria;
   const lbl = el.closest("label");
@@ -27,14 +33,14 @@ function fieldLabelFor(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaEl
   return el.name || "isian ini";
 }
 
-function friendlyInvalidMessage(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+export function friendlyInvalidMessage(el: FormField): string {
   const label = fieldLabelFor(el);
   const v = el.validity;
   if (v.valueMissing) {
     if (el instanceof HTMLInputElement && el.type === "checkbox") {
       return "Centang kotak persetujuan terlebih dahulu sebelum melanjutkan.";
     }
-    if (el instanceof HTMLSelectElement) {
+    if (el instanceof HTMLSelectElement || el.dataset.picker !== undefined) {
       return `Silakan pilih ${label.toLowerCase()} terlebih dahulu.`;
     }
     return `Kolom "${label}" wajib diisi terlebih dahulu.`;
@@ -103,9 +109,7 @@ export function ValidationPopupHost() {
   useEffect(() => {
     const onInvalid = (e: Event) => {
       const target = e.target;
-      if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) {
-        return;
-      }
+      if (!isFormField(target)) return;
       e.preventDefault();
       // Form dengan banyak field kosong memicu beberapa event invalid sekaligus — tampilkan yang pertama saja.
       const now = Date.now();
@@ -160,7 +164,7 @@ export function ValidationPopupHost() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[3px] animate-fade-in sm:items-center sm:p-4"
+      className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[3px] animate-fade-in sm:items-center sm:p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="kasfolio-popup-title"

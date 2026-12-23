@@ -21,7 +21,7 @@ export function WalletGuideButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text shadow-xs transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-[0.98]"
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text shadow-xs transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-[0.98] max-md:min-h-[44px]"
       >
         <InfoIcon size={15} className="text-primary" />
         <span>Panduan Wallet</span>
@@ -59,7 +59,7 @@ export function WalletGuideButton() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Tutup panduan"
-                  className="flex size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
+                  className="flex size-[44px] md:size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
                 >
                   <XIcon size={16} />
                 </button>
@@ -103,14 +103,14 @@ export function WalletGuideButton() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface max-md:min-h-[44px]"
                 >
                   Mengerti
                 </button>
                 <Link
                   href="/wallet/baru"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
                 >
                   <PlusIcon size={15} />
                   <span>Tambah Wallet Baru</span>
@@ -205,7 +205,7 @@ export function WalletHeroActions({
                   type="button"
                   onClick={() => setNeedMoreModal(false)}
                   aria-label="Tutup dialog"
-                  className="flex size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
+                  className="flex size-[44px] md:size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
                 >
                   <XIcon size={16} />
                 </button>
@@ -241,14 +241,14 @@ export function WalletHeroActions({
                 <button
                   type="button"
                   onClick={() => setNeedMoreModal(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface max-md:min-h-[44px]"
                 >
                   Nanti Saja
                 </button>
                 <Link
                   href="/wallet/baru"
                   onClick={() => setNeedMoreModal(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
                 >
                   <PlusIcon size={15} />
                   <span>Tambah Wallet Kedua</span>

@@ -104,7 +104,7 @@ export function SalaryTargetForm({ userId }: { userId: string }) {
                   type="button"
                   onClick={() => setSalaryInput(formatNominalInput(v))}
                   className={cx(
-                    "rounded-full border px-3 py-1 text-xs font-bold transition",
+                    "min-h-[44px] rounded-full border px-3.5 py-1 text-[13px] font-bold transition",
                     numeric === v
                       ? "border-primary bg-primary text-white"
                       : "border-line bg-surface text-muted hover:border-primary/40 hover:text-primary",
@@ -131,7 +131,7 @@ export function SalaryTargetForm({ userId }: { userId: string }) {
                   type="button"
                   onClick={() => setLabelInput(lbl)}
                   className={cx(
-                    "rounded-full border px-3 py-1 text-xs font-bold transition",
+                    "min-h-[44px] rounded-full border px-3.5 py-1 text-[13px] font-bold transition",
                     labelInput === lbl
                       ? "border-primary bg-primary-soft text-primary"
                       : "border-line bg-surface text-muted hover:border-primary/40 hover:text-text",
@@ -166,7 +166,7 @@ export function SalaryTargetForm({ userId }: { userId: string }) {
             </div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white max-md:min-h-[44px]"
             >
               <span>Lihat di Beranda</span>
               <ArrowRightIcon size={14} />

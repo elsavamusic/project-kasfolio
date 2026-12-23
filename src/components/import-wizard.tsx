@@ -339,13 +339,13 @@ export function ImportWizard({
         <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
           <Link
             href={`/wallet/${walletId}`}
-            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-5 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#1778FF] to-primary px-5 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 max-md:min-h-[44px]"
           >
             Lihat Saldo Wallet →
           </Link>
           <Link
             href="/impor/riwayat"
-            className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3 text-sm font-bold text-text transition hover:bg-line/50"
+            className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3 text-sm font-bold text-text transition hover:bg-line/50 max-md:min-h-[44px]"
           >
             Riwayat Impor (Bisa Batal 1 Klik)
           </Link>
@@ -419,7 +419,7 @@ export function ImportWizard({
                 setError(null);
               }}
               className={cx(
-                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200",
+                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200 max-md:min-h-[44px]",
                 sourceMode === "bca_pdf"
                   ? "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_12px_rgba(10,104,244,0.28)]"
                   : "text-muted hover:text-text",
@@ -435,7 +435,7 @@ export function ImportWizard({
                 setError(null);
               }}
               className={cx(
-                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200",
+                "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-all duration-200 max-md:min-h-[44px]",
                 sourceMode === "csv"
                   ? "bg-gradient-to-b from-[#1778FF] to-primary text-white shadow-[0_4px_12px_rgba(10,104,244,0.28)]"
                   : "text-muted hover:text-text",
@@ -600,7 +600,7 @@ export function ImportWizard({
                   </div>
                   <a
                     href="/template/kasfolio-template.csv"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white max-md:min-h-[44px]"
                   >
                     ↓ Unduh Template CSV
                   </a>
@@ -680,14 +680,14 @@ export function ImportWizard({
                 <button
                   type="button"
                   onClick={() => bulkSelect("ready_review")}
-                  className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-white"
+                  className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-white max-md:min-h-[44px]"
                 >
                   Centang semua siap
                 </button>
                 <button
                   type="button"
                   onClick={() => bulkSelect("none")}
-                  className="rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-muted hover:text-expense"
+                  className="rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-muted hover:text-expense max-md:min-h-[44px]"
                 >
                   Kosongkan
                 </button>
@@ -865,7 +865,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       className={cx(
-        "rounded-full border px-3 py-1.5 font-bold transition-all duration-200 active:scale-95",
+        "rounded-full border px-3 py-1.5 font-bold transition-all duration-200 active:scale-95 max-md:min-h-[44px]",
         on ? "border-primary bg-primary text-white shadow-xs" : "border-line bg-card text-muted hover:border-primary/40 hover:text-text",
       )}
     >

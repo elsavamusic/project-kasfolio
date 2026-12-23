@@ -145,7 +145,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Cari transaksi, toko, atau catatan..."
-            className="w-full rounded-2xl border border-line bg-card py-3 pl-10 pr-10 text-sm text-text shadow-[0_2px_8px_rgba(15,23,42,0.03)] outline-none transition placeholder:text-muted/75 focus:border-primary focus:ring-4 focus:ring-primary/12"
+            className="w-full rounded-2xl border border-line bg-card min-h-[48px] py-3 pl-10 pr-11 text-[16px] text-text shadow-[0_2px_8px_rgba(15,23,42,0.03)] outline-none transition placeholder:text-muted/75 focus:border-primary focus:ring-4 focus:ring-primary/12"
           />
           {searchText && (
             <button
@@ -155,7 +155,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
                 navigateWith({ q: "" });
               }}
               aria-label="Hapus pencarian"
-              className="absolute inset-y-0 right-2.5 my-auto flex size-6 items-center justify-center rounded-full bg-surface text-xs font-bold text-muted hover:bg-line hover:text-text"
+              className="absolute inset-y-0 right-0.5 my-auto flex size-[44px] items-center justify-center rounded-full text-xs font-bold text-muted hover:bg-line hover:text-text"
             >
               ✕
             </button>
@@ -167,7 +167,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           className={cx(
-            "inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-2xl border border-b-[3px] px-3.5 py-2.5 text-sm font-bold transition-all duration-150 active:translate-y-[2px] active:border-b",
+            "inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-2xl border border-b-[3px] px-3.5 py-2.5 text-sm font-bold transition-all duration-150 active:translate-y-[2px] active:border-b",
             open || advancedCount > 0
               ? "border-primary/40 border-b-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
               : "border-line border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface text-text hover:border-primary/40 hover:text-primary",
@@ -188,7 +188,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
 
         <button
           type="submit"
-          className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.26)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-0"
+          className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.26)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-0"
         >
           Cari
         </button>
@@ -207,7 +207,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
                 navigateWith({ jenis: pill.id });
               }}
               className={cx(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-b-[2px] px-3.5 py-2 text-xs font-bold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/30 active:translate-y-[1px]",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-b-[2px] px-3.5 py-2 text-xs font-bold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/30 active:translate-y-[1px] max-md:min-h-[44px]",
                 active
                   ? pill.activeCls
                   : "border-line border-b-[#CBD5E1] bg-card text-muted hover:border-primary/40 hover:bg-primary-soft/50 hover:text-primary",
@@ -232,7 +232,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
               navigateWith({ dari: "", sampai: "" });
             }}
             className={cx(
-              "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition",
+              "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition max-md:min-h-[44px]",
               !fromVal && !toVal
                 ? "border-primary bg-primary-soft text-primary"
                 : "border-line bg-surface text-muted hover:border-primary/40 hover:text-text",
@@ -252,7 +252,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
                   navigateWith({ dari: m.from, sampai: m.to });
                 }}
                 className={cx(
-                  "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition",
+                  "shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition max-md:min-h-[44px]",
                   isSel
                     ? "border-primary bg-primary text-white shadow-xs"
                     : "border-line bg-card text-text hover:border-primary/40 hover:bg-primary-soft/50 hover:text-primary",
@@ -277,7 +277,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
               <button
                 type="button"
                 onClick={resetAll}
-                className="rounded-full border border-expense/25 bg-[#FFF1F2] px-3 py-1 text-xs font-bold text-expense transition hover:bg-expense hover:text-white"
+                className="rounded-full border border-expense/25 bg-[#FFF1F2] px-3 py-1 text-xs font-bold text-expense transition hover:bg-expense hover:text-white max-md:min-h-[44px]"
               >
                 ↺ Reset semua
               </button>
@@ -299,7 +299,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
                       setToVal(p.to);
                     }}
                     className={cx(
-                      "shrink-0 rounded-xl border px-3 py-1.5 text-xs font-bold transition",
+                      "shrink-0 rounded-xl border px-3 py-1.5 text-xs font-bold transition max-md:min-h-[44px]",
                       isSelected
                         ? "border-primary bg-primary-soft text-primary"
                         : "border-line bg-surface text-muted hover:border-primary/40 hover:text-text",
@@ -380,14 +380,14 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-muted hover:text-text"
+              className="rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-muted hover:text-text max-md:min-h-[44px]"
             >
               Tutup
             </button>
             <button
               type="button"
               onClick={() => navigateWith({})}
-              className="rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.26)] transition hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-0"
+              className="rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.26)] transition hover:-translate-y-0.5 active:translate-y-[2px] active:border-b-0 max-md:min-h-[44px]"
             >
               ✓ Terapkan Filter
             </button>
@@ -413,7 +413,7 @@ export function TxFilterBar({ ws, q = "", wallet = "", kategori = "", jenis = ""
               onRemove={() => { setFromVal(""); setToVal(""); navigateWith({ dari: "", sampai: "" }); }}
             />
           )}
-          <button type="button" onClick={resetAll} className="ml-1 text-xs font-bold text-primary hover:underline">
+          <button type="button" onClick={resetAll} className="ml-1 text-xs font-bold text-primary hover:underline max-md:min-h-[44px]">
             Reset semua
           </button>
         </div>
@@ -430,7 +430,7 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Hapus filter ${label}`}
-        className="inline-flex size-4 items-center justify-center rounded-full bg-primary/15 text-[10px] hover:bg-primary hover:text-white"
+        className="inline-flex size-4 items-center justify-center rounded-full bg-primary/15 text-[10px] max-md:-mr-2 max-md:size-[40px] max-md:bg-transparent max-md:text-sm hover:bg-primary hover:text-white"
       >
         ✕
       </button>

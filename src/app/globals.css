@@ -53,6 +53,14 @@
     font: inherit;
   }
 
+  /* Header & menu bawah melekat di layar HP: field yang difokuskan tidak boleh berhenti di baliknya. */
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-top: 76px;
+      scroll-padding-bottom: 112px;
+    }
+  }
+
   button, a {
     cursor: pointer;
     touch-action: manipulation;
@@ -97,6 +105,12 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
+}
+
+/* Bingkai merah untuk field yang errornya sedang tampil. */
+[data-invalid] :is(input:not(div > input[inputmode="numeric"]), textarea, button[aria-haspopup]),
+[data-invalid] div:has(> input[inputmode="numeric"]) {
+  border-color: var(--expense);
 }
 
 .num {
@@ -188,7 +202,9 @@ select::picker-icon {
 }
 
 .animate-page-in {
-  animation: page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* "backwards", bukan "both": transform yang tertinggal membuat dialog `fixed` di dalam
+     halaman menempel ke isi halaman (bukan layar) dan tertutup menu bawah. */
+  animation: page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-bar-grow {

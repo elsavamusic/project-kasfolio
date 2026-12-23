@@ -100,7 +100,7 @@ export default async function TxDetailPage({ params, searchParams }: { params: P
                 <Card className="space-y-1.5 text-sm">
                   <div className="font-bold text-text">Refund ({refunds.items.length})</div>
                   {refunds.items.map((r) => (
-                    <Link key={r.id} href={`/transaksi/${r.id}`} className="flex justify-between py-1 hover:underline">
+                    <Link key={r.id} href={`/transaksi/${r.id}`} className="flex justify-between py-1 hover:underline max-md:min-h-[44px]">
                       <span>{formatDateId(r.occurredAt, tz)} · {r.description}</span>
                       <Money value={r.amount} />
                     </Link>

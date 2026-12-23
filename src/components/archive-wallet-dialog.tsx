@@ -99,7 +99,7 @@ export function ArchiveWalletDialog({
                   disabled={pending}
                   onClick={() => setOpen(false)}
                   aria-label="Tutup dialog"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text disabled:opacity-40"
+                  className="flex size-[44px] md:size-8 shrink-0 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text disabled:opacity-40"
                 >
                   <XIcon size={16} />
                 </button>
@@ -122,7 +122,7 @@ export function ArchiveWalletDialog({
                       <Link
                         href={`/transaksi/baru?jenis=transfer&wallet=${walletId}&nominal=${balance}`}
                         onClick={() => setOpen(false)}
-                        className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-primary-soft/55 p-3.5 transition hover:border-primary/50 hover:bg-primary-soft"
+                        className="flex items-start gap-3 rounded-2xl border border-primary/25 bg-primary-soft/55 p-3.5 transition hover:border-primary/50 hover:bg-primary-soft max-md:min-h-[44px]"
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-transfer shadow-2xs">
                           <ArrowLeftRightIcon size={17} />
@@ -140,7 +140,7 @@ export function ArchiveWalletDialog({
                       <Link
                         href={`/transaksi/baru?jenis=expense&wallet=${walletId}&nominal=${balance}`}
                         onClick={() => setOpen(false)}
-                        className="flex items-start gap-3 rounded-2xl border border-line bg-surface/75 p-3.5 transition hover:border-expense/40 hover:bg-[#FFF1F2]/60"
+                        className="flex items-start gap-3 rounded-2xl border border-line bg-surface/75 p-3.5 transition hover:border-expense/40 hover:bg-[#FFF1F2]/60 max-md:min-h-[44px]"
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1F2] text-expense">
                           <ArrowUpRightIcon size={17} />
@@ -165,7 +165,7 @@ export function ArchiveWalletDialog({
                           setOpen(false);
                         })
                       }
-                      className="flex w-full items-start gap-3 rounded-2xl border border-amber-300/70 bg-[#FFFBEB]/75 p-3.5 text-left transition hover:border-amber-400 hover:bg-[#FFFBEB] disabled:opacity-60"
+                      className="flex w-full items-start gap-3 rounded-2xl border border-amber-300/70 bg-[#FFFBEB]/75 p-3.5 text-left transition hover:border-amber-400 hover:bg-[#FFFBEB] disabled:opacity-60 max-md:min-h-[44px]"
                     >
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#D97706] shadow-2xs">
                         {pending ? <SpinnerIcon size={17} /> : <CheckIcon size={17} />}

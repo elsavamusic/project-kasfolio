@@ -112,14 +112,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <div className="flex items-center gap-2">
             <a
               href={exportHref}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface px-3 py-2 text-xs font-bold text-text transition hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[1px] active:border-b sm:px-3.5 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-gradient-to-b from-white to-surface px-3 py-2 text-xs font-bold text-text transition hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary active:translate-y-[1px] active:border-b sm:px-3.5 sm:text-sm max-md:min-h-[44px]"
             >
               <span>↓</span>
               <span>CSV</span>
             </a>
             <Link
               href="/transaksi/baru"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm max-md:min-h-[44px]"
             >
               <span>+</span>
               <span>Catat</span>
@@ -160,14 +160,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             {uncatExpenseId && sp.kategori !== uncatExpenseId && (
               <Link
                 href={`/transaksi?${new URLSearchParams({ ...(ws ? { ws } : {}), kategori: uncatExpenseId }).toString()}`}
-                className="rounded-xl bg-amber-600 px-3 py-1.5 font-bold text-white transition hover:bg-amber-700"
+                className="rounded-xl bg-amber-600 px-3 py-1.5 font-bold text-white transition hover:bg-amber-700 max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
               >
                 Filter Belum Dikategorikan
               </Link>
             )}
             <Link
               href="/kategori"
-              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-900 transition hover:bg-amber-50"
+              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-900 transition hover:bg-amber-50 max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
             >
               Aturan Kategori
             </Link>

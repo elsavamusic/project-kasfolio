@@ -1,10 +1,11 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
-import { payDebtAction, saveDebtAction, type ActionResult } from "@/app/actions";
+import { useMemo, useState } from "react";
+import { payDebtAction, saveDebtAction } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Alert, Button, Field, cx, inputClass } from "./ui";
+import { useSafeForm } from "./use-safe-form";
 import type { CategoryOption, WalletOption } from "./tx-form";
 
 type WsOption = { id: string; name: string };
@@ -17,12 +18,11 @@ export function DebtForm({
   defaultKind?: "receivable" | "payable";
   initial?: { id: string; version: number; kind: "receivable" | "payable"; contactName: string; amount: number; description: string | null; issuedOn: string; dueOn: string | null };
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveDebtAction, {});
+  const { state, pending, formProps, err, generalError } = useSafeForm(saveDebtAction);
   const [kind, setKind] = useState(initial?.kind ?? defaultKind);
   const [amountVal, setAmountVal] = useState(initial ? formatNominalInput(initial.amount) : "");
-  const err = (f: string) => (state.field === f ? state.error : undefined);
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       {initial && <input type="hidden" name="version" value={initial.version} />}
       <input type="hidden" name="kind" value={kind} />
@@ -30,13 +30,13 @@ export function DebtForm({
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
           {(["receivable", "payable"] as const).map((k) => (
             <button key={k} type="button" onClick={() => setKind(k)}
-              className={cx("rounded-lg py-2 text-sm font-semibold", kind === k ? "bg-card shadow" : "text-muted")}>
+              className={cx("min-h-[44px] rounded-lg px-2 py-2 text-sm font-semibold leading-snug", kind === k ? "bg-card shadow" : "text-muted")}>
               {k === "receivable" ? "Piutang (orang berhutang ke saya)" : "Hutang (saya berhutang)"}
             </button>
           ))}
         </div>
       )}
-      {state.error && !state.field && <Alert>{state.error}</Alert>}
+      {generalError("workspaceId", "contactName", "amount", "issuedOn", "dueOn", "description") && <Alert>{state.error}</Alert>}
       {!initial && workspaces.length > 1 && (
         <Field label="Buku" error={err("workspaceId")}>
           <ModernSelect
@@ -60,7 +60,7 @@ export function DebtForm({
             required
             value={amountVal}
             onChange={(e) => setAmountVal(formatNominalInput(e.target.value))}
-            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none num"
             placeholder="0"
           />
         </div>
@@ -92,17 +92,16 @@ export function PayDebtForm({
   defaultDate: string;
   idempotencyKey: string;
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(payDebtAction, {});
+  const { state, pending, formProps, err } = useSafeForm(payDebtAction);
   const [walletId, setWalletId] = useState(wallets[0]?.id ?? "");
   const [payVal, setPayVal] = useState(formatNominalInput(remaining));
   const type = kind === "receivable" ? "income" : "expense";
   const wallet = wallets.find((w) => w.id === walletId);
   const cats = useMemo(() => categories.filter((c) => c.kind === type && c.workspaceId === wallet?.workspaceId), [categories, type, wallet?.workspaceId]);
   const defaultCat = cats.find((c) => c.name === (kind === "receivable" ? "Penerimaan Piutang" : ""))?.id ?? "";
-  const err = (f: string) => (state.field === f ? state.error : undefined);
   if (wallets.length === 0) return <Alert tone="info">Belum ada wallet aktif di buku ini. Tambahkan wallet dulu.</Alert>;
   return (
-    <form action={action} className="space-y-3 rounded-2xl border border-line bg-card p-4">
+    <form {...formProps} className="space-y-3 rounded-2xl border border-line bg-card p-4">
       <div className="font-semibold">{kind === "receivable" ? "Catat pembayaran diterima" : "Catat pembayaran hutang"}</div>
       <p className="text-xs text-muted">
         Sisa {formatRupiah(remaining)}. Pembayaran dicatat sebagai {kind === "receivable" ? "pemasukan" : "pengeluaran"} di wallet yang dipilih.
@@ -119,7 +118,7 @@ export function PayDebtForm({
             required
             value={payVal}
             onChange={(e) => setPayVal(formatNominalInput(e.target.value))}
-            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none num"
           />
         </div>
       </Field>

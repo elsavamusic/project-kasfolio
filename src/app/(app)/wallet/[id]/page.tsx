@@ -159,7 +159,7 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
           {history.items.length > 0 && (
             <Link
               href={`/transaksi?wallet=${id}`}
-              className="text-xs font-bold text-primary hover:underline"
+              className="text-xs font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
             >
               Filter lengkap →
             </Link>
@@ -173,7 +173,7 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
               <div className="mt-3">
                 <Link
                   href={`/transaksi/baru?jenis=expense&wallet=${id}`}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
                 >
                   <PlusIcon size={15} />
                   <span>Catat Transaksi Pertama</span>
@@ -198,7 +198,7 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
         <div className="divide-y divide-line">
           {!wallet.archivedAt && (
             <details className="group px-5 py-4 sm:px-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 max-md:min-h-[44px]">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                     <SparklesIcon size={18} />
@@ -222,7 +222,7 @@ export default async function WalletDetailPage({ params }: { params: Promise<{ i
           )}
 
           <details className="group px-5 py-4 sm:px-6">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 max-md:min-h-[44px]">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-text ring-1 ring-line">
                   <EditIcon size={17} />

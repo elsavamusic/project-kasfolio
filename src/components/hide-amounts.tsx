@@ -32,7 +32,7 @@ export function HideToggle() {
   return (
     <button
       onClick={toggle}
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold text-muted transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary active:scale-95"
+      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold text-muted transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary active:scale-95 max-md:min-h-[44px]"
       aria-label={hidden ? "Tampilkan angka" : "Sembunyikan angka"}
     >
       {hidden ? (

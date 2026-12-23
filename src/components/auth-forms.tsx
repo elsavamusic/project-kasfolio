@@ -144,7 +144,7 @@ function DemoLoginForm() {
           <button
             type="button"
             onClick={() => setShow(!show)}
-            className="absolute inset-y-0 right-3 text-xs font-bold text-primary hover:underline"
+            className="absolute inset-y-0 right-0 px-3.5 text-xs font-bold text-primary hover:underline"
           >
             {show ? "Sembunyi" : "Lihat"}
           </button>
@@ -167,7 +167,7 @@ function DemoLoginForm() {
 
       <p className="pt-1 text-center text-xs text-muted">
         Belum punya akun demo?{" "}
-        <Link href="/daftar" className="font-bold text-primary hover:underline">
+        <Link href="/daftar" className="font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
           Buat Akun Demo
         </Link>
       </p>
@@ -236,7 +236,7 @@ function EmailLoginForm() {
           <button
             type="button"
             onClick={() => setShow(!show)}
-            className="absolute inset-y-0 right-3 text-xs font-bold text-primary hover:underline"
+            className="absolute inset-y-0 right-0 px-3.5 text-xs font-bold text-primary hover:underline"
           >
             {show ? "Sembunyi" : "Lihat"}
           </button>
@@ -246,7 +246,7 @@ function EmailLoginForm() {
         {loading ? "Memproses..." : "→ Masuk ke Dashboard"}
       </Button>
       <div className="text-right text-xs">
-        <Link href="/lupa-password" className="font-bold text-primary hover:underline">
+        <Link href="/lupa-password" className="font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
           Lupa password?
         </Link>
       </div>
@@ -360,7 +360,7 @@ function DemoRegisterForm() {
           <button
             type="button"
             onClick={() => setShow((v) => !v)}
-            className="absolute inset-y-0 right-3 text-xs font-bold text-primary hover:underline"
+            className="absolute inset-y-0 right-0 px-3.5 text-xs font-bold text-primary hover:underline"
           >
             {show ? "Sembunyi" : "Lihat"}
           </button>
@@ -385,7 +385,7 @@ function DemoRegisterForm() {
 
       <p className="text-center text-xs text-muted">
         Sudah punya akun demo?{" "}
-        <Link href="/login" className="font-bold text-primary hover:underline">
+        <Link href="/login" className="font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
           Masuk Demo
         </Link>
       </p>
@@ -495,7 +495,7 @@ export function ForgotForm() {
       <div className="space-y-4 text-center">
         <Alert tone="success">Permintaan diterima.</Alert>
         <p>Kalau email itu terdaftar, link untuk membuat password baru sudah dikirim. Link berlaku 1 jam.</p>
-        <Link href="/login" className="text-primary">Kembali ke halaman masuk</Link>
+        <Link href="/login" className="text-primary max-md:min-h-[44px] max-md:inline-flex max-md:items-center">Kembali ke halaman masuk</Link>
       </div>
     );
   }
@@ -510,7 +510,7 @@ export function ForgotForm() {
         {loading ? "Mengirim..." : "Kirim link reset"}
       </Button>
       <p className="text-center text-sm">
-        <Link href="/login" className="text-primary">Kembali</Link>
+        <Link href="/login" className="text-primary max-md:min-h-[44px] max-md:inline-flex max-md:items-center">Kembali</Link>
       </p>
     </form>
   );
@@ -541,7 +541,7 @@ export function ResetForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       {error && <Alert>{error}</Alert>}
       {!token || params.get("error") ? (
-        <Link href="/lupa-password" className="text-primary">Minta link baru</Link>
+        <Link href="/lupa-password" className="text-primary max-md:min-h-[44px] max-md:inline-flex max-md:items-center">Minta link baru</Link>
       ) : (
         <>
           <Field label="Password baru" hint="Minimal 8 karakter">

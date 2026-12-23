@@ -36,7 +36,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
         action={
           <Link
             href={`/hutang/baru${ws ? `?ws=${ws}` : ""}`}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] transition hover:-translate-y-0.5 active:translate-y-[1px] active:border-b-0 sm:px-4 sm:text-sm max-md:min-h-[44px]"
           >
             + Catat
           </Link>
@@ -63,7 +63,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
           {list.map((d) => (
             <li key={d.id}>
-              <Link href={`/hutang/${d.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-line/40">
+              <Link href={`/hutang/${d.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-line/40 max-md:min-h-[44px]">
                 <div className="flex-1">
                   <div className="font-medium">{d.contactName}</div>
                   <div className="text-xs text-muted">
@@ -86,7 +86,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
           ))}
         </ul>
       )}
-      <Link href={q({ lunas: showPaid ? undefined : "1" })} className="block text-center text-sm text-primary">
+      <Link href={q({ lunas: showPaid ? undefined : "1" })} className="block text-center text-sm text-primary max-md:min-h-[44px]">
         {showPaid ? "Sembunyikan yang sudah lunas" : "Tampilkan juga yang sudah lunas"}
       </Link>
     </div>

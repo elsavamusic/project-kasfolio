@@ -56,6 +56,9 @@ export function ModernSelect({
   const [openUp, setOpenUp] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const listId = useId();
 
@@ -102,9 +105,11 @@ export function ModernSelect({
       setOpenUp(spaceBelow < 270 && rect.top > 270);
     }
     const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      // Daftar versi HP dirender lewat portal di <body>, jadi harus ikut dianggap "di dalam".
+      // Kalau tidak, ketukan pada pilihan menutup daftar sebelum pilihannya sempat tercatat.
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -119,6 +124,14 @@ export function ModernSelect({
       document.removeEventListener("keydown", onKey);
     };
   }, [open, showSearch]);
+
+  // Beri tahu form bahwa field ini berubah (menghapus pesan error field).
+  const lastValue = useRef(currentValue);
+  useEffect(() => {
+    if (lastValue.current === currentValue) return;
+    lastValue.current = currentValue;
+    inputRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [currentValue]);
 
   function selectValue(val: string) {
     if (!isControlled) setInternal(val);
@@ -135,15 +148,19 @@ export function ModernSelect({
           name={name}
           value={currentValue}
           required={required}
-          readOnly
+          ref={inputRef}
+          data-picker=""
+          inputMode="none"
           tabIndex={-1}
           aria-hidden="true"
           onChange={() => {}}
+          onFocus={() => buttonRef.current?.focus()}
           className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
         />
       )}
 
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
@@ -158,8 +175,8 @@ export function ModernSelect({
         className={cx(
           "flex w-full items-center justify-between gap-2 text-left outline-none transition",
           compact
-            ? "rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-medium text-text hover:border-primary/40 focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/15"
-            : "min-h-[48px] rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] font-medium text-text hover:border-primary/35 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12",
+            ? "min-h-[44px] rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-text hover:border-primary/40 focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/15"
+            : "min-h-[48px] rounded-xl border border-line bg-surface px-3.5 py-3 text-[16px] font-medium text-text hover:border-primary/35 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12",
           open && "border-primary bg-card ring-4 ring-primary/12",
           disabled && "cursor-not-allowed opacity-55",
         )}
@@ -192,6 +209,7 @@ export function ModernSelect({
           {typeof document !== "undefined" &&
             createPortal(
               <div
+                ref={panelRef}
                 className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px] animate-fade-in sm:hidden"
                 onClick={(e) => {
                   e.preventDefault();
@@ -208,13 +226,13 @@ export function ModernSelect({
               }}
               className="flex max-h-[75dvh] w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl animate-sheet-up"
             >
-              <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
+              <div className="flex items-center justify-between border-b border-line py-2 pl-4 pr-2">
                 <span className="text-sm font-extrabold text-text">{title ?? ariaLabel ?? "Pilih Opsi"}</span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Tutup pilihan"
-                  className="inline-flex size-8 items-center justify-center rounded-full bg-surface text-xs font-bold text-muted hover:bg-line hover:text-text"
+                  className="inline-flex size-[44px] items-center justify-center rounded-full bg-surface text-xs font-bold text-muted hover:bg-line hover:text-text"
                 >
                   ✕
                 </button>
@@ -225,7 +243,7 @@ export function ModernSelect({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Cari pilihan..."
-                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-text outline-none focus:border-primary focus:bg-card"
+                    className="w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-[16px] text-text outline-none focus:border-primary focus:bg-card"
                   />
                 </div>
               )}
@@ -251,7 +269,7 @@ export function ModernSelect({
                             disabled={opt.disabled}
                             onClick={() => selectValue(opt.value)}
                             className={cx(
-                              "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-sm transition",
+                              "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-[15px] transition min-h-[48px]",
                               active
                                 ? "bg-primary-soft font-bold text-primary"
                                 : "font-medium text-text hover:bg-surface active:bg-primary-soft/60",

@@ -18,7 +18,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         action={
           <Link
             href="/impor/riwayat"
-            className="rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary"
+            className="rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
           >
             Riwayat Impor
           </Link>

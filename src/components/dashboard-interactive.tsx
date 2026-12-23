@@ -305,7 +305,7 @@ export function FinancialBarometer({
                       ? `${salaryRealizationPct}% tercapai`
                       : "Belum ada pemasukan"}
                 </span>
-                <Link href="/target-gaji" className="text-[11px] font-bold text-primary hover:underline">
+                <Link href="/target-gaji" className="text-[11px] font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
                   Ubah
                 </Link>
               </div>
@@ -333,7 +333,7 @@ export function FinancialBarometer({
             </span>
             <Link
               href="/target-gaji"
-              className="shrink-0 font-bold text-primary hover:underline"
+              className="shrink-0 font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center"
             >
               Atur Target Gaji di Menu →
             </Link>
@@ -349,7 +349,7 @@ export function FinancialBarometer({
                   <div className="text-xs font-extrabold text-text">Impor Mutasi Bulanan (BCA / CSV)</div>
                   <div className="text-[11px] text-muted">{sourceBreakdown.imported.count} transaksi tercatat bulan ini</div>
                 </div>
-                <Link href="/impor" className="shrink-0 rounded-lg bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-white">
+                <Link href="/impor" className="shrink-0 rounded-lg bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-white max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
                   + Impor
                 </Link>
               </div>
@@ -371,7 +371,7 @@ export function FinancialBarometer({
                   <div className="text-xs font-extrabold text-text">Catat Satuan &amp; Scan Struk</div>
                   <div className="text-[11px] text-muted">{sourceBreakdown.manual.count} transaksi tercatat bulan ini</div>
                 </div>
-                <Link href="/struk" className="shrink-0 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-income hover:bg-income hover:text-white">
+                <Link href="/struk" className="shrink-0 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-income hover:bg-income hover:text-white max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
                   + Struk
                 </Link>
               </div>
@@ -547,7 +547,7 @@ export function CashflowTrendChart({
               type="button"
               onClick={() => setMode(id)}
               className={cx(
-                "rounded-lg px-2.5 py-1.5 transition-all duration-200",
+                "rounded-lg px-2.5 py-1.5 transition-all duration-200 max-md:min-h-[44px]",
                 mode === id ? "bg-primary text-white shadow-xs" : "text-muted hover:text-text",
               )}
             >
@@ -622,7 +622,7 @@ export function CashflowTrendChart({
                 key={d.key}
                 href={monthHref(workspaceId, d.key)}
                 onMouseEnter={() => setSelectedKey(d.key)}
-                className={cx("text-xs font-semibold hover:underline", d.key === activeKey ? "text-primary" : "text-muted")}
+                className={cx("text-xs font-semibold hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center", d.key === activeKey ? "text-primary" : "text-muted")}
               >
                 {d.label}
               </Link>
@@ -679,7 +679,7 @@ export function CashflowTrendChart({
                 </div>
                 <Link
                   href={monthHref(workspaceId, d.key)}
-                  className={cx("text-xs font-semibold hover:underline", isCurrent ? "text-primary" : "text-muted")}
+                  className={cx("text-xs font-semibold hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center", isCurrent ? "text-primary" : "text-muted")}
                 >
                   {d.label}
                 </Link>
@@ -699,7 +699,7 @@ export function CashflowTrendChart({
           </span>
         </div>
         {focused && focused.key !== activeKey && (
-          <Link href={monthHref(workspaceId, focused.key)} className="font-bold text-primary hover:underline">
+          <Link href={monthHref(workspaceId, focused.key)} className="font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
             Buka {focused.label} {focused.year} →
           </Link>
         )}
@@ -802,7 +802,7 @@ export function InteractiveCategoryChart({
                 href={catHref(c.id)}
                 onMouseEnter={() => setActiveId(c.id)}
                 className={cx(
-                  "block rounded-xl px-2.5 py-2 transition-all duration-200",
+                  "block rounded-xl px-2.5 py-2 transition-all duration-200 max-md:min-h-[44px]",
                   isSel ? "bg-surface ring-1 ring-line" : "hover:bg-surface/70",
                 )}
               >
@@ -859,7 +859,7 @@ export function RecentTransactionsPanel({
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold text-text">Transaksi Terakhir</h2>
-        <Link href={allHref} className="text-sm font-bold text-primary hover:underline">
+        <Link href={allHref} className="text-sm font-bold text-primary hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
           Semua →
         </Link>
       </div>
@@ -871,7 +871,7 @@ export function RecentTransactionsPanel({
             type="button"
             onClick={() => setFilter(tab.id)}
             className={cx(
-              "rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95",
+              "rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 max-md:min-h-[44px]",
               filter === tab.id
                 ? "border-primary bg-primary text-white shadow-xs"
                 : "border-line bg-surface text-muted hover:border-primary/35 hover:text-text",
@@ -890,7 +890,7 @@ export function RecentTransactionsPanel({
             const at = new Date(t.occurredAt);
             return (
               <li key={t.id}>
-                <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-surface">
+                <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-surface max-md:min-h-[44px]">
                   <Dot color={t.transferId ? financialColors.blue.hex : t.categoryColor} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold text-text">

@@ -58,7 +58,7 @@ export function TxAmount({ type, signed }: { type: string; signed: number }) {
 }
 
 export const inputClass =
-  "w-full appearance-none rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-[#0F172A] outline-none transition placeholder:text-muted/70 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12";
+  "w-full appearance-none rounded-xl border border-line bg-surface min-h-[48px] px-3.5 py-3 text-[16px] text-[#0F172A] outline-none transition placeholder:text-muted/70 focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/12";
 
 export function Field({
   label,
@@ -74,14 +74,14 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
+    <label className="block" data-invalid={error ? "" : undefined}>
       <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-text/90">
         <span>{label}</span>
         {optional && <span className="rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted">Opsional</span>}
       </span>
       {children}
       {hint && !error && <span className="mt-1.5 block text-xs leading-relaxed text-muted">{hint}</span>}
-      {error && <span className="mt-1.5 block text-xs font-semibold text-expense">{error}</span>}
+      {error && <span role="alert" className="mt-1.5 block text-[13px] font-semibold text-expense">{error}</span>}
     </label>
   );
 }
@@ -121,8 +121,8 @@ export function Button({
       "border-b-[3px] border-[#047857] bg-gradient-to-b from-[#10B981] to-income text-white shadow-[0_4px_14px_rgba(5,150,105,0.24)] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(5,150,105,0.34)] active:translate-y-[1px] active:border-b-0",
   };
   const sizes: Record<ButtonSize, string> = {
-    sm: "min-h-[38px] rounded-xl px-3 py-1.5 text-xs gap-1.5",
-    md: "min-h-[44px] rounded-2xl px-4 py-2.5 text-sm gap-2",
+    sm: "min-h-[44px] rounded-xl px-3 py-1.5 text-xs gap-1.5",
+    md: "min-h-[48px] rounded-2xl px-4 py-2.5 text-sm gap-2",
   };
   return (
     <button

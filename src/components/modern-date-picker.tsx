@@ -95,6 +95,9 @@ export function ModernDatePicker({
   const [openUp, setOpenUp] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const today = useMemo(() => todayIso(), []);
 
   useEffect(() => {
@@ -105,7 +108,10 @@ export function ModernDatePicker({
       setOpenUp(spaceBelow < 330 && rect.top > 330);
     }
     const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      // Kalender versi HP ada di portal <body>: ketukan di dalamnya bukan "klik di luar".
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -132,6 +138,7 @@ export function ModernDatePicker({
     if (!isControlled) setInternal(iso);
     onChange?.(iso);
     setOpen(false);
+    inputRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
   function prevMonth() {
@@ -173,7 +180,7 @@ export function ModernDatePicker({
           type="button"
           onClick={prevMonth}
           aria-label="Bulan sebelumnya"
-          className="flex size-8 items-center justify-center rounded-lg text-sm font-extrabold text-text transition hover:bg-card hover:text-primary active:scale-95"
+          className="flex size-[44px] items-center sm:size-8 justify-center rounded-lg text-sm font-extrabold text-text transition hover:bg-card hover:text-primary active:scale-95"
         >
           ‹
         </button>
@@ -185,7 +192,7 @@ export function ModernDatePicker({
           type="button"
           onClick={nextMonth}
           aria-label="Bulan berikutnya"
-          className="flex size-8 items-center justify-center rounded-lg text-sm font-extrabold text-text transition hover:bg-card hover:text-primary active:scale-95"
+          className="flex size-[44px] items-center sm:size-8 justify-center rounded-lg text-sm font-extrabold text-text transition hover:bg-card hover:text-primary active:scale-95"
         >
           ›
         </button>
@@ -196,21 +203,21 @@ export function ModernDatePicker({
         <button
           type="button"
           onClick={() => pick(today)}
-          className="rounded-full border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary transition hover:bg-primary hover:text-white"
+          className="rounded-full border border-primary/25 bg-primary-soft px-3 py-1 text-xs font-bold min-h-[44px] sm:min-h-[30px] text-primary transition hover:bg-primary hover:text-white"
         >
           Hari Ini
         </button>
         <button
           type="button"
           onClick={() => pick(yesterdayIso())}
-          className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-bold text-muted transition hover:border-primary/40 hover:text-text"
+          className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold min-h-[44px] sm:min-h-[30px] text-muted transition hover:border-primary/40 hover:text-text"
         >
           Kemarin
         </button>
         <button
           type="button"
           onClick={() => pick(startOfMonthIso())}
-          className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-bold text-muted transition hover:border-primary/40 hover:text-text"
+          className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold min-h-[44px] sm:min-h-[30px] text-muted transition hover:border-primary/40 hover:text-text"
         >
           Awal Bulan
         </button>
@@ -218,7 +225,7 @@ export function ModernDatePicker({
           <button
             type="button"
             onClick={() => pick("")}
-            className="ml-auto rounded-full px-2 py-1 text-[11px] font-bold text-expense hover:bg-[#FEF2F2]"
+            className="ml-auto rounded-full px-2 py-1 text-xs font-bold min-h-[44px] sm:min-h-[30px] text-expense hover:bg-[#FEF2F2]"
           >
             Hapus
           </button>
@@ -246,7 +253,7 @@ export function ModernDatePicker({
               type="button"
               onClick={() => pick(c.iso)}
               className={cx(
-                "flex h-9 w-full items-center justify-center rounded-xl text-xs font-bold transition active:scale-95",
+                "flex h-[44px] w-full items-center justify-center rounded-xl text-sm sm:h-9 sm:text-xs font-bold transition active:scale-95",
                 isSelected
                   ? "bg-gradient-to-b from-[#1E82FF] to-primary text-white shadow-[0_3px_10px_rgba(10,104,244,0.3)]"
                   : isToday
@@ -272,15 +279,19 @@ export function ModernDatePicker({
           name={name}
           value={currentValue}
           required={required}
-          readOnly
+          ref={inputRef}
+          data-picker=""
+          inputMode="none"
           tabIndex={-1}
           aria-hidden="true"
           onChange={() => {}}
+          onFocus={() => buttonRef.current?.focus()}
           className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
         />
       )}
 
       <button
+        ref={buttonRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -292,7 +303,7 @@ export function ModernDatePicker({
         className={cx(
           "flex w-full items-center justify-between gap-2 text-left outline-none transition",
           compact
-            ? "min-h-[44px] rounded-xl border border-line bg-surface px-3 py-2 text-sm font-bold text-[#0F172A] hover:border-primary/40 focus-visible:border-primary focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/12"
+            ? "min-h-[48px] rounded-xl border border-line bg-surface px-3 py-2 text-[15px] font-bold text-[#0F172A] hover:border-primary/40 focus-visible:border-primary focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/12"
             : "min-h-[48px] rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] font-bold text-[#0F172A] hover:border-primary/40 focus-visible:border-primary focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/12",
           open && "border-primary bg-card ring-4 ring-primary/12",
         )}
@@ -325,6 +336,7 @@ export function ModernDatePicker({
           {typeof document !== "undefined" &&
             createPortal(
               <div
+                ref={panelRef}
                 className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px] animate-fade-in sm:hidden"
                 onClick={(e) => {
                   e.preventDefault();
@@ -340,7 +352,7 @@ export function ModernDatePicker({
                     e.preventDefault();
                     e.stopPropagation();
                   }}
-                  className="w-full max-w-xs rounded-3xl border border-line bg-card p-5 shadow-2xl animate-sheet-up"
+                  className="w-full max-w-sm rounded-3xl border border-line bg-card p-4 shadow-2xl animate-sheet-up"
                 >
                   <div className="mb-3 flex items-center justify-between">
                     <span className="text-sm font-extrabold text-text">{title}</span>
@@ -348,7 +360,7 @@ export function ModernDatePicker({
                       type="button"
                       onClick={() => setOpen(false)}
                       aria-label="Tutup kalender"
-                      className="inline-flex size-8 items-center justify-center rounded-full bg-surface text-xs font-bold text-muted"
+                      className="inline-flex size-[44px] items-center justify-center rounded-full bg-surface text-xs font-bold text-muted"
                     >
                       ✕
                     </button>

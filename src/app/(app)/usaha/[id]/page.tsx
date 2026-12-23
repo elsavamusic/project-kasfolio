@@ -76,9 +76,9 @@ export default async function BusinessOverviewPage({
       )}
 
       <div className="flex items-center justify-between">
-        <Link href={`/usaha/${id}?bulan=${prev}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line" aria-label="Bulan sebelumnya">←</Link>
+        <Link href={`/usaha/${id}?bulan=${prev}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line max-md:min-h-[44px] max-md:inline-flex max-md:items-center" aria-label="Bulan sebelumnya">←</Link>
         <div className="font-semibold">{monthName(o.month)} {o.year}</div>
-        <Link href={`/usaha/${id}?bulan=${next}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line" aria-label="Bulan berikutnya">→</Link>
+        <Link href={`/usaha/${id}?bulan=${next}`} className="rounded-lg px-3 py-1 text-primary hover:bg-line max-md:min-h-[44px] max-md:inline-flex max-md:items-center" aria-label="Bulan berikutnya">→</Link>
       </div>
 
       <Card>
@@ -131,15 +131,15 @@ export default async function BusinessOverviewPage({
       </Link>
 
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <Link href={`/?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Beranda usaha</Link>
-        <Link href={`/transaksi?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Transaksi usaha</Link>
-        <Link href={`/kategori?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center">Kategori usaha</Link>
-        <Link href="/wallet/baru" className="rounded-xl border border-line bg-card px-3 py-2 text-center">+ Wallet usaha</Link>
+        <Link href={`/?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center max-md:min-h-[44px]">Beranda usaha</Link>
+        <Link href={`/transaksi?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center max-md:min-h-[44px]">Transaksi usaha</Link>
+        <Link href={`/kategori?ws=${id}`} className="rounded-xl border border-line bg-card px-3 py-2 text-center max-md:min-h-[44px]">Kategori usaha</Link>
+        <Link href="/wallet/baru" className="rounded-xl border border-line bg-card px-3 py-2 text-center max-md:min-h-[44px]">+ Wallet usaha</Link>
       </div>
 
       {canManage && (
         <details className="rounded-2xl border border-line bg-card p-4">
-          <summary className="cursor-pointer text-sm font-semibold">Pengaturan usaha</summary>
+          <summary className="cursor-pointer text-sm font-semibold max-md:min-h-[44px]">Pengaturan usaha</summary>
           <div className="mt-3"><RenameWorkspaceForm workspaceId={id} name={o.workspace.name} /></div>
         </details>
       )}

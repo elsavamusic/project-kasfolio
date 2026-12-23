@@ -47,7 +47,7 @@ export function MiniTutorial({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-primary outline-none transition hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-primary/30 rounded-2xl"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-bold text-primary outline-none transition hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-primary/30 rounded-2xl max-md:min-h-[44px]"
       >
         <span className="flex items-center gap-2">
           <HelpCircleIcon size={16} className="shrink-0" />

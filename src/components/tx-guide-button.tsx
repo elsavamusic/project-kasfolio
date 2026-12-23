@@ -29,7 +29,7 @@ export function TxGuideButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text shadow-xs transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-[0.98]"
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-text shadow-xs transition hover:border-primary/40 hover:bg-primary-soft hover:text-primary active:scale-[0.98] max-md:min-h-[44px]"
       >
         <InfoIcon size={15} className="text-primary" />
         <span>Panduan &amp; Tujuan</span>
@@ -62,7 +62,7 @@ export function TxGuideButton() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Tutup panduan"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
+                  className="flex size-[44px] md:size-8 shrink-0 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
                 >
                   <XIcon size={16} />
                 </button>
@@ -118,7 +118,7 @@ export function TxGuideButton() {
                   <Link
                     href="/struk"
                     onClick={() => setOpen(false)}
-                    className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-income/45 hover:bg-[#ECFDF5]/60"
+                    className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-income/45 hover:bg-[#ECFDF5]/60 max-md:min-h-[44px]"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-income">
                       <CameraIcon size={16} />
@@ -131,7 +131,7 @@ export function TxGuideButton() {
                   <Link
                     href="/impor"
                     onClick={() => setOpen(false)}
-                    className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-primary/45 hover:bg-primary-soft/60"
+                    className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-primary/45 hover:bg-primary-soft/60 max-md:min-h-[44px]"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
                       <UploadIcon size={16} />
@@ -148,7 +148,7 @@ export function TxGuideButton() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
                 >
                   Paham, Lanjut Catat
                 </button>

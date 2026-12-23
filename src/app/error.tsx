@@ -17,7 +17,7 @@ export default function AppErrorBoundary({ error, reset }: { error: Error & { di
       </p>
       <div className="flex gap-2">
         <Button type="button" onClick={reset}>Coba lagi</Button>
-        <Link href="/" className="rounded-xl border border-line bg-card px-4 py-2.5 font-semibold hover:bg-line/50">
+        <Link href="/" className="rounded-xl border border-line bg-card px-4 py-2.5 font-semibold hover:bg-line/50 max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
           Beranda
         </Link>
       </div>

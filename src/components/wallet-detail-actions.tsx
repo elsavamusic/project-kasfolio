@@ -40,14 +40,14 @@ export function WalletDetailQuickActions({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Link
             href={`/transaksi/baru?jenis=expense&wallet=${walletId}`}
-            className="flex items-center justify-center gap-1.5 rounded-2xl border border-expense/20 bg-[#FFF1F2] px-3 py-2.5 text-xs font-extrabold text-expense transition hover:border-expense/40 hover:bg-[#FFE4E6] active:scale-[0.98]"
+            className="flex items-center justify-center gap-1.5 rounded-2xl border border-expense/20 bg-[#FFF1F2] px-3 py-2.5 text-xs font-extrabold text-expense transition hover:border-expense/40 hover:bg-[#FFE4E6] active:scale-[0.98] max-md:min-h-[44px]"
           >
             <ArrowUpRightIcon size={15} />
             <span>Catat Keluar</span>
           </Link>
           <Link
             href={`/transaksi/baru?jenis=income&wallet=${walletId}`}
-            className="flex items-center justify-center gap-1.5 rounded-2xl border border-income/20 bg-[#ECFDF5] px-3 py-2.5 text-xs font-extrabold text-income transition hover:border-income/40 hover:bg-[#D1FAE5] active:scale-[0.98]"
+            className="flex items-center justify-center gap-1.5 rounded-2xl border border-income/20 bg-[#ECFDF5] px-3 py-2.5 text-xs font-extrabold text-income transition hover:border-income/40 hover:bg-[#D1FAE5] active:scale-[0.98] max-md:min-h-[44px]"
           >
             <ArrowDownLeftIcon size={15} />
             <span>Catat Masuk</span>
@@ -55,7 +55,7 @@ export function WalletDetailQuickActions({
           {activeWalletCount >= 2 ? (
             <Link
               href={`/transaksi/baru?jenis=transfer&wallet=${walletId}`}
-              className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary-soft px-3 py-2.5 text-xs font-extrabold text-primary transition hover:border-primary/40 hover:bg-primary/15 active:scale-[0.98]"
+              className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary-soft px-3 py-2.5 text-xs font-extrabold text-primary transition hover:border-primary/40 hover:bg-primary/15 active:scale-[0.98] max-md:min-h-[44px]"
             >
               <ArrowLeftRightIcon size={15} />
               <span>Transfer</span>
@@ -64,7 +64,7 @@ export function WalletDetailQuickActions({
             <button
               type="button"
               onClick={() => setNeedMoreModal(true)}
-              className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary-soft px-3 py-2.5 text-xs font-extrabold text-primary transition hover:border-primary/40 hover:bg-primary/15 active:scale-[0.98]"
+              className="flex items-center justify-center gap-1.5 rounded-2xl border border-primary/20 bg-primary-soft px-3 py-2.5 text-xs font-extrabold text-primary transition hover:border-primary/40 hover:bg-primary/15 active:scale-[0.98] max-md:min-h-[44px]"
             >
               <ArrowLeftRightIcon size={15} />
               <span>Transfer</span>
@@ -72,7 +72,7 @@ export function WalletDetailQuickActions({
           )}
           <Link
             href={`/impor?wallet=${walletId}`}
-            className="flex items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-3 py-2.5 text-xs font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft/50 hover:text-primary active:scale-[0.98]"
+            className="flex items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-3 py-2.5 text-xs font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft/50 hover:text-primary active:scale-[0.98] max-md:min-h-[44px]"
           >
             <UploadIcon size={15} />
             <span>Impor Mutasi</span>
@@ -112,7 +112,7 @@ export function WalletDetailQuickActions({
                   type="button"
                   onClick={() => setNeedMoreModal(false)}
                   aria-label="Tutup dialog"
-                  className="flex size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
+                  className="flex size-[44px] md:size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text"
                 >
                   <XIcon size={16} />
                 </button>
@@ -126,14 +126,14 @@ export function WalletDetailQuickActions({
                 <button
                   type="button"
                   onClick={() => setNeedMoreModal(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface"
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:bg-surface max-md:min-h-[44px]"
                 >
                   Tutup
                 </button>
                 <Link
                   href="/wallet/baru"
                   onClick={() => setNeedMoreModal(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)]"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-[0_4px_14px_rgba(10,104,244,0.28)] max-md:min-h-[44px]"
                 >
                   <PlusIcon size={15} />
                   <span>Tambah Wallet Kedua</span>

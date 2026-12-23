@@ -1,6 +1,6 @@
 "use client";
-import { useActionState, useEffect, useState } from "react";
-import { adjustWalletAction, saveWalletAction, type ActionResult } from "@/app/actions";
+import { useState } from "react";
+import { adjustWalletAction, saveWalletAction } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { getFinancialColor } from "@/lib/financial-colors";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "./icons";
@@ -8,6 +8,7 @@ import { ModernDatePicker } from "./modern-date-picker";
 import { ModernSelect } from "./modern-select";
 import { Stepper, type StepItem } from "./stepper";
 import { Alert, Button, Field, WALLET_TYPE_LABEL, cx, inputClass } from "./ui";
+import { useSafeForm } from "./use-safe-form";
 import { notifyPopup } from "./validation-popup";
 
 const COLORS = ["#0A68F4", "#059669", "#E11D48", "#F59E0B", "#7C3AED", "#0EA5E9", "#EC4899", "#475569"];
@@ -117,8 +118,14 @@ export function WalletForm({
   };
 }) {
   const isEdit = Boolean(initial);
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveWalletAction, {});
+  const { state, pending, formProps, err } = useSafeForm(saveWalletAction, { popupTitle: "Wallet Belum Bisa Disimpan" });
   const [step, setStep] = useState<1 | 2 | 3>(isEdit ? 2 : 1);
+  // Field yang ditolak server ada di Langkah 2: kembali ke sana supaya pesan errornya terlihat.
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (state.field) setStep(2);
+  }
   const [walletType, setWalletType] = useState(initial?.walletType ?? "bank");
   const [color, setColor] = useState(initial?.color ?? COLORS[0]);
   const [namePreview, setNamePreview] = useState(initial?.name ?? "");
@@ -130,13 +137,6 @@ export function WalletForm({
   const [includeInTotal, setIncludeInTotal] = useState(initial?.includeInTotal ?? true);
   const [notes, setNotes] = useState(initial?.notes ?? "");
 
-  useEffect(() => {
-    if (state.error) {
-      notifyPopup({ tone: "error", title: "Wallet Belum Bisa Disimpan", message: state.error });
-    }
-  }, [state]);
-
-  const err = (f: string) => (state.field === f ? state.error : undefined);
   const parsedOpening = (() => {
     const clean = openingVal.replace(/\./g, "").trim();
     if (!clean || clean === "-") return 0;
@@ -158,7 +158,7 @@ export function WalletForm({
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="walletType" value={walletType} />
       <input type="hidden" name="color" value={color} />
@@ -226,7 +226,7 @@ export function WalletForm({
                   type="button"
                   onClick={() => setWalletType(v)}
                   className={cx(
-                    "flex items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.99]",
+                    "flex items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.99] max-md:min-h-[44px]",
                     selected
                       ? "border-primary bg-primary-soft/75 ring-2 ring-primary/20"
                       : "border-line bg-surface/60 hover:border-primary/35 hover:bg-card",
@@ -273,7 +273,7 @@ export function WalletForm({
             </div>
           )}
 
-          <Field label="Nama wallet" error={err("name")} hint="Pilih cepat di bawah atau ketik nama bebas">
+          <Field label="Nama wallet" error={err("name")} hint={isEdit ? undefined : "Ketuk pilihan cepat di atas atau ketik nama bebas"}>
             <input
               name="name"
               required
@@ -291,7 +291,7 @@ export function WalletForm({
                     type="button"
                     onClick={() => setNamePreview(preset)}
                     className={cx(
-                      "rounded-full border px-3 py-1 text-xs font-bold transition",
+                      "min-h-[44px] rounded-full border px-3.5 py-1 text-[13px] font-bold transition",
                       namePreview === preset
                         ? "border-primary bg-primary text-white"
                         : "border-line bg-surface text-muted hover:border-primary/40 hover:text-primary",
@@ -325,7 +325,7 @@ export function WalletForm({
                   value={openingVal}
                   onChange={(e) => setOpeningVal(formatNominalInput(e.target.value, { allowNegative: true }))}
                   placeholder="0"
-                  className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none placeholder:font-semibold placeholder:text-muted/60 num"
+                  className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none placeholder:font-semibold placeholder:text-muted/60 num"
                 />
               </div>
             </Field>
@@ -351,7 +351,7 @@ export function WalletForm({
                   onClick={() => setColor(c)}
                   aria-label={`Pilih warna ${c}`}
                   className={cx(
-                    "size-9 rounded-full transition active:scale-90",
+                    "size-[44px] rounded-full transition active:scale-90",
                     color === c ? "ring-2 ring-primary ring-offset-2" : "opacity-80 hover:opacity-100",
                   )}
                   style={{ background: c }}
@@ -459,14 +459,19 @@ export function WalletForm({
 }
 
 export function AdjustForm({ walletId }: { walletId: string }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(adjustWalletAction, {});
+  const { state, pending, formProps, err } = useSafeForm(adjustWalletAction, { resetOnSuccess: true });
   const [actualVal, setActualVal] = useState("");
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (state.ok) setActualVal("");
+  }
   return (
-    <form action={action} className="space-y-3">
+    <form {...formProps} className="space-y-3">
       <input type="hidden" name="walletId" value={walletId} />
-      {state.error && <Alert>{state.error}</Alert>}
+      {state.error && !state.field && <Alert>{state.error}</Alert>}
       {state.message && <Alert tone="success">{state.message}</Alert>}
-      <Field label="Saldo sebenarnya (sesuai mutasi/dompet)">
+      <Field label="Saldo sebenarnya (sesuai mutasi/dompet)" error={err("actualBalance")}>
         <div className="flex items-center rounded-xl border border-line bg-surface px-3.5 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
           <span className="text-sm font-extrabold text-[#0F172A]">Rp</span>
           <input
@@ -476,11 +481,11 @@ export function AdjustForm({ walletId }: { walletId: string }) {
             value={actualVal}
             onChange={(e) => setActualVal(formatNominalInput(e.target.value, { allowNegative: true }))}
             placeholder="0"
-            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none num"
           />
         </div>
       </Field>
-      <Field label="Alasan" hint="Wajib, contoh: selisih setelah cek mutasi">
+      <Field label="Alasan" error={err("reason")} hint="Wajib, contoh: selisih setelah cek mutasi">
         <input name="reason" required maxLength={200} className={inputClass} />
       </Field>
       <Button type="submit" variant="secondary" disabled={pending}>

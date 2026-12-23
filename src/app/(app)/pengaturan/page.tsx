@@ -61,7 +61,7 @@ export default async function SettingsPage() {
           </p>
           <a
             href="/api/export/transaksi"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-bold text-text transition hover:border-primary/35 hover:bg-primary-soft hover:text-primary max-md:min-h-[44px]"
           >
             ↓ Unduh backup CSV
           </a>

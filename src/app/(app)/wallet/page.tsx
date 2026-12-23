@@ -121,7 +121,7 @@ export default async function WalletsPage() {
               {archived.length > 0 && (
                 <a
                   href="#arsip"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-[#FFFBEB] px-3 py-1 font-semibold text-amber-900 transition hover:border-amber-400"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-[#FFFBEB] px-3 py-1 font-semibold text-amber-900 transition hover:border-amber-400 max-md:min-h-[44px]"
                   data-amount
                 >
                   <span>{archived.length} diarsipkan · Saldo historis</span>
@@ -165,14 +165,14 @@ export default async function WalletsPage() {
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Link
               href="/wallet/baru"
-              className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2 text-sm font-bold text-white shadow-sm"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-5 py-2 text-sm font-bold text-white shadow-sm max-md:min-h-[44px]"
             >
               + Tambah Wallet
             </Link>
             {archived.length > 0 && (
               <a
                 href="#arsip"
-                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-line bg-card px-4 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary max-md:min-h-[44px]"
               >
                 Lihat Wallet Diarsipkan ({archived.length})
               </a>
@@ -212,7 +212,7 @@ export default async function WalletsPage() {
                               <WalletTypeIcon type={w.walletType} />
                             </span>
                             <div className="min-w-0">
-                              <Link href={`/wallet/${w.id}`} className="block truncate text-base font-extrabold text-[#0F172A] group-hover:text-primary">
+                              <Link href={`/wallet/${w.id}`} className="block truncate text-base font-extrabold text-[#0F172A] group-hover:text-primary max-md:min-h-[44px]">
                                 {w.name}
                               </Link>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -254,19 +254,19 @@ export default async function WalletsPage() {
                         <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
                           <Link
                             href={`/transaksi/baru?wallet=${w.id}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-white max-md:min-h-[44px]"
                           >
                             + Catat
                           </Link>
                           <Link
                             href={`/transaksi?wallet=${w.id}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary"
+                            className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary max-md:min-h-[44px]"
                           >
                             Mutasi
                           </Link>
                           <Link
                             href={`/wallet/${w.id}`}
-                            className="inline-flex items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-muted transition hover:border-primary/40 hover:text-text"
+                            className="inline-flex items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-muted transition hover:border-primary/40 hover:text-text max-md:min-h-[44px]"
                           >
                             Edit / Kelola
                           </Link>
@@ -283,7 +283,7 @@ export default async function WalletsPage() {
 
       {archived.length > 0 && (
         <details id="arsip" open={active.length === 0} className="rounded-2xl border border-line bg-card p-4 sm:p-5">
-          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-[#0F172A]">
+          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-[#0F172A] max-md:min-h-[44px]">
             <span>Wallet Diarsipkan ({archived.length})</span>
             <span className="text-xs font-semibold text-muted" data-amount>
               Saldo historis: <FinancialAmount value={archivedTotal} type="balance" className="font-extrabold" />
@@ -295,7 +295,7 @@ export default async function WalletsPage() {
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface/60">
             {archived.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                <Link href={`/wallet/${w.id}`} className="min-w-0 flex-1 hover:underline">
+                <Link href={`/wallet/${w.id}`} className="min-w-0 flex-1 hover:underline max-md:min-h-[44px] max-md:inline-flex max-md:items-center">
                   <div className="truncate font-bold text-text">{w.name}</div>
                   <div className="text-xs text-muted">
                     {WALLET_TYPE_LABEL[w.walletType]} · {w.workspaceName} · Diarsipkan

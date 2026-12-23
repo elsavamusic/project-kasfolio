@@ -41,7 +41,7 @@ export function SignOutButton({
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="mt-2 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold text-expense transition hover:bg-[#FFF1F2] active:scale-[0.98]"
+          className="mt-2 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold text-expense transition hover:bg-[#FFF1F2] active:scale-[0.98] max-md:min-h-[44px]"
         >
           <span className="flex size-6 items-center justify-center rounded-lg bg-[#FFF1F2] text-expense">
             <LogOutIcon size={16} />
@@ -54,7 +54,7 @@ export function SignOutButton({
           onClick={() => setConfirmOpen(true)}
           aria-label="Logout"
           title="Logout"
-          className="flex size-9 items-center justify-center rounded-full border border-expense/20 bg-[#FFF1F2] text-expense transition hover:border-expense/45 hover:bg-[#FFE4E6] active:scale-95"
+          className="flex size-[44px] md:size-9 items-center justify-center rounded-full border border-expense/20 bg-[#FFF1F2] text-expense transition hover:border-expense/45 hover:bg-[#FFE4E6] active:scale-95"
         >
           <LogOutIcon size={16} />
         </button>
@@ -62,7 +62,7 @@ export function SignOutButton({
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="group flex w-full items-center gap-3.5 rounded-2xl border border-expense/20 bg-card px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-150 hover:border-expense/40 hover:bg-[#FFF1F2]/60 active:scale-[0.99]"
+          className="group flex w-full items-center gap-3.5 rounded-2xl border border-expense/20 bg-card px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-150 hover:border-expense/40 hover:bg-[#FFF1F2]/60 active:scale-[0.99] max-md:min-h-[44px]"
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF1F2] text-expense shadow-[inset_0_-2px_0_rgba(225,29,72,0.08)] transition-transform duration-200 group-hover:scale-105">
             <LogOutIcon size={20} />
@@ -111,7 +111,7 @@ export function SignOutButton({
                   disabled={loading}
                   onClick={() => setConfirmOpen(false)}
                   aria-label="Tutup"
-                  className="flex size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text disabled:opacity-40"
+                  className="flex size-[44px] md:size-8 items-center justify-center rounded-full bg-surface text-muted transition hover:bg-line/70 hover:text-text disabled:opacity-40"
                 >
                   <XIcon size={16} />
                 </button>

@@ -10,7 +10,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <button
             type="button"
             onClick={reset}
-            className="rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white"
+            className="rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white max-md:min-h-[44px]"
           >
             Muat ulang
           </button>

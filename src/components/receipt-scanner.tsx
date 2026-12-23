@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
-import { saveTransactionAction, type ActionResult } from "@/app/actions";
+import { useEffect, useMemo, useState } from "react";
+import { saveTransactionAction } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { readReceiptImageInBrowser } from "@/lib/receipt-ocr-browser";
 import { buildStructuredReceiptSummary, parseReceiptText, type ParsedReceipt } from "@/lib/receipt-parser";
@@ -12,6 +12,7 @@ import { ModernSelect } from "./modern-select";
 import { Stepper, type StepItem } from "./stepper";
 import type { CategoryOption, WalletOption } from "./tx-form";
 import { Alert, Button, Card, Field, cx, inputClass } from "./ui";
+import { useSafeForm } from "./use-safe-form";
 import { notifyPopup } from "./validation-popup";
 
 const FUNDING_PRESETS = [
@@ -78,8 +79,14 @@ export function ReceiptScanner({
   defaultTime: string;
   idempotencyKey: string;
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveTransactionAction, {});
+  const { state, pending, formProps, err, generalError } = useSafeForm(saveTransactionAction, { popupTitle: "Gagal Menyimpan Transaksi" });
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  // Selain judul & catatan, semua field ada di Langkah 2: tampilkan langkah itu saat ditolak server.
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (state.field) setStep(state.field === "description" || state.field === "notes" ? 3 : 2);
+  }
   const [inputMode, setInputMode] = useState<"upload" | "paste">("upload");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -118,12 +125,6 @@ export function ReceiptScanner({
   );
   const [categoryId, setCategoryId] = useState("");
   const selectedCat = cats.some((c) => c.id === categoryId) ? categoryId : (cats[0]?.id ?? "");
-
-  useEffect(() => {
-    if (state.error) {
-      notifyPopup({ tone: "error", title: "Gagal Menyimpan Transaksi", message: state.error });
-    }
-  }, [state.error]);
 
   useEffect(() => {
     return () => {
@@ -306,7 +307,7 @@ export function ReceiptScanner({
           <button
             type="button"
             onClick={() => setStep(1)}
-            className="shrink-0 text-[11px] font-bold text-primary hover:underline"
+            className="min-h-[44px] shrink-0 px-1 text-xs font-bold text-primary hover:underline"
           >
             Ganti Struk
           </button>
@@ -326,7 +327,7 @@ export function ReceiptScanner({
                 type="button"
                 onClick={() => setInputMode("upload")}
                 className={cx(
-                  "rounded-lg px-3 py-1.5 transition",
+                  "min-h-[44px] rounded-lg px-3 py-1.5 transition",
                   inputMode === "upload" ? "bg-primary text-white shadow-xs" : "text-muted hover:text-text",
                 )}
               >
@@ -336,7 +337,7 @@ export function ReceiptScanner({
                 type="button"
                 onClick={() => setInputMode("paste")}
                 className={cx(
-                  "rounded-lg px-3 py-1.5 transition",
+                  "min-h-[44px] rounded-lg px-3 py-1.5 transition",
                   inputMode === "paste" ? "bg-primary text-white shadow-xs" : "text-muted hover:text-text",
                 )}
               >
@@ -356,12 +357,12 @@ export function ReceiptScanner({
                   <p className="mt-0.5 text-xs text-muted">Mendukung myBCA, m-BCA, Mandiri, BRI, GoPay, DANA, QRIS (PNG/JPG, maks. 10 MB)</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <label className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5">
+                  <label className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5">
                     <UploadIcon size={15} />
                     <span>Pilih dari Galeri</span>
                     <input type="file" accept="image/*" onChange={onImageChange} className="sr-only" />
                   </label>
-                  <label className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-card px-4 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary">
+                  <label className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-line border-b-[3px] border-b-[#CBD5E1] bg-card px-4 py-2 text-xs font-bold text-text transition hover:border-primary/40 hover:text-primary">
                     <CameraIcon size={15} />
                     <span>Ambil Foto</span>
                     <input type="file" accept="image/*" capture="environment" onChange={onImageChange} className="sr-only" />
@@ -393,7 +394,7 @@ export function ReceiptScanner({
                       {scanMeta?.beneficiaryName || "Lanjut ke Langkah 2 untuk melengkapi detail."}
                     </p>
                   </div>
-                  <label className="shrink-0 cursor-pointer rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-bold text-primary hover:border-primary/40">
+                  <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-bold text-primary hover:border-primary/40">
                     Ganti
                     <input type="file" accept="image/*" onChange={onImageChange} className="sr-only" />
                   </label>
@@ -407,7 +408,7 @@ export function ReceiptScanner({
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 placeholder={"Tempel teks bukti transfer dari m-BCA atau WhatsApp di sini..."}
-                className={inputClass + " text-xs font-mono"}
+                className={inputClass + " font-mono"}
               />
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -444,7 +445,7 @@ export function ReceiptScanner({
                 setPasteText(SAMPLE_RECEIPT_TEXT);
                 onParsePastedText(SAMPLE_RECEIPT_TEXT);
               }}
-              className="text-xs font-bold text-primary hover:underline"
+              className="min-h-[44px] text-xs font-bold text-primary hover:underline"
             >
               Lihat contoh struk BCA
             </button>
@@ -462,7 +463,7 @@ export function ReceiptScanner({
       </div>
 
       {/* LANGKAH 2 & 3 (dalam satu <form> agar seluruh FormData tetap terjaga) */}
-      <form action={action} className="space-y-4">
+      <form {...formProps} className="space-y-4">
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
         <input type="hidden" name="mode" value={direction} />
 
@@ -481,7 +482,7 @@ export function ReceiptScanner({
                   type="button"
                   onClick={() => setDirection("expense")}
                   className={cx(
-                    "rounded-lg px-3 py-1.5 transition",
+                    "min-h-[44px] rounded-lg px-3 py-1.5 transition",
                     direction === "expense" ? "bg-expense text-white shadow-xs" : "text-muted hover:text-text",
                   )}
                 >
@@ -491,7 +492,7 @@ export function ReceiptScanner({
                   type="button"
                   onClick={() => setDirection("income")}
                   className={cx(
-                    "rounded-lg px-3 py-1.5 transition",
+                    "min-h-[44px] rounded-lg px-3 py-1.5 transition",
                     direction === "income" ? "bg-income text-white shadow-xs" : "text-muted hover:text-text",
                   )}
                 >
@@ -500,9 +501,9 @@ export function ReceiptScanner({
               </div>
             </div>
 
-            {state.error && <Alert>{state.error}</Alert>}
+            {generalError("amount", "walletId", "categoryId", "date", "description", "notes") && <Alert>{state.error}</Alert>}
 
-            <Field label="Nominal">
+            <Field label="Nominal" error={err("amount")}>
               <div className="flex items-center rounded-2xl border border-line bg-surface px-4 transition focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/12">
                 <span className={cx("text-lg font-extrabold", direction === "income" ? "text-income" : "text-expense")}>Rp</span>
                 <input
@@ -518,7 +519,7 @@ export function ReceiptScanner({
             </Field>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Wallet">
+              <Field label="Wallet" error={err("walletId")}>
                 <ModernSelect
                   name="walletId"
                   title="Pilih wallet"
@@ -536,7 +537,7 @@ export function ReceiptScanner({
                   </span>
                 )}
               </Field>
-              <Field label="Kategori">
+              <Field label="Kategori" error={err("categoryId")}>
                 <ModernSelect
                   name="categoryId"
                   title="Pilih kategori"
@@ -575,7 +576,7 @@ export function ReceiptScanner({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Tanggal">
+              <Field label="Tanggal" error={err("date")}>
                 <ModernDatePicker name="date" title="Pilih Tanggal Struk" value={date} onChange={setDate} required />
               </Field>
               <Field label="Jam" optional>
@@ -621,7 +622,7 @@ export function ReceiptScanner({
                 <p className="text-xs text-muted">Opsional — tandai uang ini berasal dari pos mana.</p>
               </div>
               {fundingSource && (
-                <button type="button" onClick={() => setFundingSource("")} className="text-xs font-bold text-muted hover:text-expense">
+                <button type="button" onClick={() => setFundingSource("")} className="min-h-[44px] px-1 text-xs font-bold text-muted hover:text-expense">
                   Kosongkan
                 </button>
               )}
@@ -635,7 +636,7 @@ export function ReceiptScanner({
                     type="button"
                     onClick={() => setFundingSource(active ? "" : p)}
                     className={cx(
-                      "rounded-full border px-3.5 py-2 text-xs font-bold transition",
+                      "min-h-[44px] rounded-full border px-3.5 py-2 text-[13px] font-bold transition",
                       active
                         ? "border-primary bg-primary text-white shadow-xs"
                         : "border-line bg-surface text-muted hover:border-primary/40 hover:text-text",
@@ -656,7 +657,7 @@ export function ReceiptScanner({
                 <p className="text-xs text-muted">Opsional — membantu mengelompokkan tujuan pengeluaranmu.</p>
               </div>
               {goalPurpose && (
-                <button type="button" onClick={() => setGoalPurpose("")} className="text-xs font-bold text-muted hover:text-expense">
+                <button type="button" onClick={() => setGoalPurpose("")} className="min-h-[44px] px-1 text-xs font-bold text-muted hover:text-expense">
                   Kosongkan
                 </button>
               )}
@@ -670,7 +671,7 @@ export function ReceiptScanner({
                     type="button"
                     onClick={() => setGoalPurpose(active ? "" : g)}
                     className={cx(
-                      "rounded-full border px-3.5 py-2 text-xs font-bold transition",
+                      "min-h-[44px] rounded-full border px-3.5 py-2 text-[13px] font-bold transition",
                       active
                         ? "border-income bg-income text-white shadow-xs"
                         : "border-line bg-surface text-muted hover:border-income/40 hover:text-text",
@@ -685,7 +686,7 @@ export function ReceiptScanner({
 
           {/* Bagian C — Catatan Tambahan (Collapsible agar tampilan tetap ringan) */}
           <details className="rounded-2xl border border-line bg-card p-4">
-            <summary className="cursor-pointer text-sm font-extrabold text-[#0F172A]">
+            <summary className="cursor-pointer text-sm font-extrabold text-[#0F172A] max-md:min-h-[44px]">
               Catatan Tambahan &amp; Info Struk <span className="ml-1 text-xs font-semibold text-muted">(Opsional)</span>
             </summary>
             <div className="mt-4 space-y-3">
@@ -710,7 +711,7 @@ export function ReceiptScanner({
                   <input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Catatan singkat" className={inputClass} />
                 </Field>
                 <Field label="No. Referensi" optional>
-                  <input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="Otomatis dari struk" className={inputClass + " text-xs font-mono"} />
+                  <input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="Otomatis dari struk" className={inputClass + " font-mono"} />
                 </Field>
               </div>
             </div>
@@ -728,24 +729,24 @@ export function ReceiptScanner({
               </Button>
             </div>
 
-            <Field label="Judul Transaksi">
+            <Field label="Judul Transaksi" error={err("description")}>
               <input
                 name="description"
                 maxLength={200}
                 value={manualDesc ?? summary.description}
                 onChange={(e) => setManualDesc(e.target.value)}
-                className={inputClass + " !bg-card !text-sm !font-bold"}
+                className={inputClass + " !bg-card !font-bold"}
               />
             </Field>
 
-            <Field label="Catatan Tersimpan" optional>
+            <Field label="Catatan Tersimpan" optional error={err("notes")}>
               <textarea
                 name="notes"
                 rows={2}
                 maxLength={1000}
                 value={manualNotes ?? summary.notes}
                 onChange={(e) => setManualNotes(e.target.value)}
-                className={inputClass + " !bg-card !text-xs leading-relaxed"}
+                className={inputClass + " !bg-card leading-relaxed"}
               />
             </Field>
 

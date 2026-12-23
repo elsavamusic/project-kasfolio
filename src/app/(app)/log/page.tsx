@@ -43,7 +43,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
             );
             return (
               <li key={i.id}>
-                {href ? <Link href={href} className="block px-3 py-2.5 hover:bg-line/40">{body}</Link> : <div className="px-3 py-2.5">{body}</div>}
+                {href ? <Link href={href} className="block px-3 py-2.5 hover:bg-line/40 max-md:min-h-[44px]">{body}</Link> : <div className="px-3 py-2.5">{body}</div>}
               </li>
             );
           })}
@@ -52,7 +52,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       {nextBefore && (
         <Link
           href={`/log?${new URLSearchParams({ ...(ws ? { ws } : {}), sebelum: nextBefore.toISOString() }).toString()}`}
-          className="block text-center text-sm text-primary"
+          className="block text-center text-sm text-primary max-md:min-h-[44px]"
         >
           Lebih lama →
         </Link>

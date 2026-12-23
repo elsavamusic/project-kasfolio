@@ -1,9 +1,10 @@
 "use client";
-import { useActionState, useState } from "react";
-import { refundAction, type ActionResult } from "@/app/actions";
+import { useState } from "react";
+import { refundAction } from "@/app/actions";
 import { formatNominalInput, formatRupiah } from "@/lib/money";
 import { ModernDatePicker } from "./modern-date-picker";
 import { Alert, Button, Field, inputClass } from "./ui";
+import { useSafeForm } from "./use-safe-form";
 
 /** Form refund di halaman detail transaksi (Blueprint F.7). */
 export function RefundForm({
@@ -15,10 +16,9 @@ export function RefundForm({
   defaultDate: string;
   idempotencyKey: string;
 }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(refundAction, {});
+  const { state, pending, formProps, err } = useSafeForm(refundAction);
   const [open, setOpen] = useState(false);
   const [refundVal, setRefundVal] = useState("");
-  const err = (f: string) => (state.field === f ? state.error : undefined);
   if (remaining <= 0) return <p className="text-sm text-muted">Seluruh nominal sudah di-refund.</p>;
   if (!open) {
     return (
@@ -28,7 +28,7 @@ export function RefundForm({
     );
   }
   return (
-    <form action={action} className="space-y-3 rounded-2xl border border-line bg-card p-4">
+    <form {...formProps} className="space-y-3 rounded-2xl border border-line bg-card p-4">
       <div className="font-semibold">Refund</div>
       <p className="text-xs text-muted">
         {originalType === "expense"
@@ -48,7 +48,7 @@ export function RefundForm({
             required
             value={refundVal}
             onChange={(e) => setRefundVal(formatNominalInput(e.target.value))}
-            className="w-full bg-transparent px-2 py-3 text-base font-extrabold text-[#0F172A] outline-none num"
+            className="w-full bg-transparent px-2 py-3 text-[16px] font-extrabold text-[#0F172A] outline-none num"
             placeholder="0"
           />
         </div>

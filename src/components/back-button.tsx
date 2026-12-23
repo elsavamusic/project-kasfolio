@@ -1,9 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftIcon } from "./icons";
+
+function readFormValues(): string {
+  const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    "main form input[name]:not([type=hidden]), main form textarea[name]",
+  );
+  return JSON.stringify(Array.from(fields, (el) => [el.name, el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value]));
+}
 
 /**
  * Tombol Kembali standar untuk semua halaman detail & form.
@@ -22,15 +29,14 @@ export function BackButton({
   const router = useRouter();
   const [askLeave, setAskLeave] = useState(false);
 
+  // Isian awal form. `defaultValue` tidak bisa dipakai: React menyamakannya dengan nilai input terkontrol.
+  const initialValues = useRef("");
+  useEffect(() => {
+    initialValues.current = readFormValues();
+  }, []);
+
   function hasDirtyInput(): boolean {
-    if (!confirmUnsaved || typeof document === "undefined") return false;
-    const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-      "main form input[name='amount'], main form input[name='openingBalance'], main form input[name='name'], main form textarea[name='notes']",
-    );
-    for (const el of fields) {
-      if (el.value.trim() !== "" && el.value !== el.defaultValue) return true;
-    }
-    return false;
+    return confirmUnsaved && readFormValues() !== initialValues.current;
   }
 
   function onClick() {
@@ -47,7 +53,7 @@ export function BackButton({
         type="button"
         onClick={onClick}
         aria-label={label}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-text shadow-[0_1px_3px_rgba(15,23,42,0.04)] outline-none transition hover:border-primary/40 hover:bg-primary-soft/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-[0.98]"
+        className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-text shadow-[0_1px_3px_rgba(15,23,42,0.04)] outline-none transition hover:border-primary/40 hover:bg-primary-soft/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-[0.98]"
       >
         <ArrowLeftIcon size={15} />
         <span>{label}</span>

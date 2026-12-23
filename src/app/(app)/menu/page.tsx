@@ -194,7 +194,7 @@ export default async function MenuPage() {
       <PageHeader title="Menu" />
 
       {/* Hero Profile Card */}
-      <Link href="/pengaturan" className="block group">
+      <Link href="/pengaturan" className="block group max-md:min-h-[44px]">
         <Card className="flex items-center gap-4 border-primary/20 bg-gradient-to-r from-card to-primary-soft/45 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_8px_24px_rgba(10,104,244,0.1)]">
           <span className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl border-b-[3px] border-[#074BB3] bg-gradient-to-b from-[#1E82FF] to-primary text-lg font-extrabold text-white shadow-[0_6px_16px_rgba(10,104,244,0.28)] transition-transform duration-200 group-hover:scale-105">
             {initials}
@@ -223,7 +223,7 @@ export default async function MenuPage() {
               <li key={i.href}>
                 <Link
                   href={i.href}
-                  className="group flex items-center gap-3.5 px-4 py-3.5 transition-all duration-150 hover:bg-surface active:scale-[0.99]"
+                  className="group flex items-center gap-3.5 px-4 py-3.5 transition-all duration-150 hover:bg-surface active:scale-[0.99] max-md:min-h-[44px]"
                 >
                   <span
                     className={cx(

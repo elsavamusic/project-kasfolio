@@ -24,7 +24,7 @@ export function WorkspaceTabs({
             href={i.id ? `${basePath}?${param}=${i.id}` : basePath}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
+              "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition max-md:min-h-[44px] max-md:inline-flex max-md:items-center",
               active
                 ? "bg-primary text-white shadow-[0_2px_8px_rgba(10,104,244,0.22)]"
                 : "border border-line bg-surface text-muted hover:bg-primary-soft hover:text-primary",
