@@ -52,7 +52,8 @@ export function referenceFromNotes(notes: string | null | undefined): string {
 }
 
 export function notesWithReference(notes: string | null, reference: string | null): string | null {
-  const ref = reference?.replace(/\s+/g, "") ?? "";
+  // Hanya karakter yang bisa dibaca lagi oleh referenceFromNotes, supaya nomornya tidak terpotong.
+  const ref = reference?.replace(/[^A-Za-z0-9./-]/g, "").replace(/^[^A-Za-z0-9]+/, "") ?? "";
   if (!ref || referenceFromNotes(notes)) return notes;
   const tail = `Ref: ${ref}`;
   return notes ? `${notes.slice(0, 1000 - tail.length - 3)} | ${tail}` : tail;

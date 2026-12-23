@@ -60,6 +60,7 @@ export async function saveTransactionAction(_prev: ActionResult, fd: FormData): 
   const transferId = str(fd, "transferId");
   const version = Number(str(fd, "version") ?? 0);
   const reference = str(fd, "referenceNo")?.trim();
+  const rawNotes = str(fd, "notes");
   const result = await run(async () => {
     if (mode === "transfer") {
       const input = {
@@ -88,7 +89,8 @@ export async function saveTransactionAction(_prev: ActionResult, fd: FormData): 
       date: str(fd, "date") ?? "",
       time: str(fd, "time"),
       description: str(fd, "description"),
-      notes: notesWithReference(str(fd, "notes")?.trim() || null, reference || null) ?? undefined,
+      // Catatan yang dikosongkan tetap dikirim sebagai "" supaya catatan lama ikut terhapus saat edit.
+      notes: notesWithReference(rawNotes?.trim() || null, reference || null) ?? rawNotes,
     };
     if (!id && fd.has("receipt")) {
       const amount = parseRupiah(base.amount);

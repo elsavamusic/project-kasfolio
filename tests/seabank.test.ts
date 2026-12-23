@@ -193,6 +193,11 @@ describe("Nomor referensi", () => {
     expect(notesWithReference(notes, "2026O1AB")).toBe(notes);
     expect(referenceFromNotes("Preferensi: x")).toBe("");
   });
+  it("karakter lain di nomor referensi tidak memotong nomornya", () => {
+    for (const raw of ["#AB_12:34", "AB 12 34", "(AB)1234"]) {
+      expect(referenceFromNotes(notesWithReference("SeaBank", raw))).toBe(normalizeReference(raw));
+    }
+  });
 });
 
 describe("Impor SeaBank sampai tersimpan", () => {
